@@ -4,6 +4,7 @@
 // 因此统一以 `export const editor = $state({...})` 形式导出，字段可直接读写）。
 
 import { log } from "./logger";
+import { closeTileMenu } from "./tileMenu.svelte";
 
 /** 各类编辑/弹窗状态 */
 export const editor = $state({
@@ -117,4 +118,5 @@ export function closeAllOverlays(): void {
   editor.showSettings = false;
   editor.moveTarget = null;
   editor.sizeTarget = null;
+  closeTileMenu();
 }

@@ -32,7 +32,7 @@ import type { AppInfo } from "./pluginLoader";
 import { getWidgetDef } from "../widgets";
 import { log } from "./logger";
 import { peekCellSetting, setCellSetting } from "./pluginSettings.svelte";
-import { getWidgetData } from "./widgetRuntime.svelte";
+import { getWidgetInstanceName } from "./widgetRuntime.svelte";
 import { editor, askConfirm, flashAdded, shatterThen, toast } from "./editorState.svelte";
 import { hideWindow } from "./windowFx.svelte";
 
@@ -478,8 +478,7 @@ async function setCellSettingName(cellId: string, pluginId: string, name: string
   await setCellSetting(cellId, pluginId, "name", name);
 }
 
-/** 从小组件运行时缓存取第一个实体的友好名（用作名称预填） */
+/** 小组件自报的实例名称（如 HA 实体的友好名）；宿主不再感知具体数据结构 */
 function getWidgetDataName(cellId: string): string {
-  const cached = getWidgetData<{ friendlyName?: string | null }[]>(cellId)?.[0];
-  return cached?.friendlyName ?? "";
+  return getWidgetInstanceName(cellId);
 }

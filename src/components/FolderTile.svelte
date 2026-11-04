@@ -3,6 +3,7 @@
   import { appearance } from "../core/appearance.svelte";
   import { iconGlyphSize, ICON_TEXT_GAP } from "../core/iconStandard";
   import { createTileResize } from "./tileResize.svelte";
+  import { openTileMenu, type TileMenuItem } from "../core/tileMenu.svelte";
 
   let {
     folder,
@@ -43,6 +44,14 @@
     { step: 1 },
   );
   const { startResize, onResizeMove, endResize } = resize;
+
+  /** 「⋯」菜单的全量操作：小磁贴隐藏按钮后，所有动作仍然可达 */
+  const tileActions = $derived.by((): TileMenuItem[] => {
+    const list: TileMenuItem[] = [];
+    if (onedit) list.push({ key: "edit", icon: "📝", label: "重命名 / 换图标", run: () => onedit?.(folder.id) });
+    list.push({ key: "delete", icon: "🗑", label: "删除文件夹", danger: true, run: () => ondelete?.(folder.id) });
+    return list;
+  });
 </script>
 
 <div
@@ -57,9 +66,19 @@
 >
   {#if editMode}
     <div class="actions">
+      <!-- 小磁贴只留「⋯」：点开弹出全量操作，避免按钮条越出磁贴压到邻格 -->
+      <button
+        class="act more"
+        title="更多操作"
+        aria-haspopup="menu"
+        onclick={(e) => {
+          e.stopPropagation();
+          openTileMenu((e.currentTarget as HTMLElement).getBoundingClientRect(), tileActions);
+        }}
+      >⋯</button>
       {#if onedit}
         <button
-          class="edit"
+          class="act edit"
           title="重命名 / 换图标"
           onclick={(e) => {
             e.stopPropagation();
@@ -68,7 +87,7 @@
         >📝</button>
       {/if}
       <button
-        class="del"
+        class="act del"
         title="删除文件夹"
         onclick={(e) => {
           e.stopPropagation();
@@ -111,6 +130,8 @@
     border-radius: var(--radius);
     cursor: pointer;
     transition: transform 0.12s, background 0.15s;
+    /* 容器查询基准：操作按钮按磁贴实际宽度分档，小磁贴不再溢出 */
+    container-type: inline-size;
   }
   .tile:hover {
     background: var(--bg-hover);
@@ -147,27 +168,26 @@
   }
   .actions {
     position: absolute;
-    top: 6px;
-    right: 8px;
+    top: 4px;
+    right: 4px;
     display: flex;
-    gap: 4px;
+    gap: 2px;
     z-index: 2;
   }
-  .del,
-  .edit,
   .act {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     border: none;
     border-radius: 50%;
     color: #fff;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
+    flex-shrink: 0;
   }
   .del {
     background: var(--danger);
@@ -175,8 +195,45 @@
   .edit {
     background: var(--accent);
   }
-  .act {
+  /* 分档 1（默认，≤60px）：只留「⋯」 */
+  .act:not(.more) {
+    display: none;
+  }
+  .act.more {
+    display: flex;
     background: var(--fg-dim);
+    font-size: 13px;
+  }
+  .act.more:hover {
+    background: var(--accent);
+  }
+  /* 分档 2（61–99px）：删除常驻（2×20+2 = 42 ≤ 61-4） */
+  @container (min-width: 61px) {
+    .act.del {
+      display: flex;
+    }
+  }
+  /* 分档 3（≥100px）：两个按钮全部展开，20px 紧凑尺寸 */
+  @container (min-width: 100px) {
+    .act:not(.more) {
+      display: flex;
+    }
+    .act.more {
+      display: none;
+    }
+  }
+  /* 分档 4（≥120px）：恢复 22px 常规尺寸（2×22+4 = 48 ≤ 120-8） */
+  @container (min-width: 120px) {
+    .actions {
+      top: 6px;
+      right: 8px;
+      gap: 4px;
+    }
+    .act {
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+    }
   }
   .resize-handle {
     position: absolute;

@@ -1,7 +1,7 @@
 <script lang="ts">
   // 日历小组件：月历视图（可翻月、今天高亮）+ 农历日期/节日
-  import { getMonthGrid } from "../core/calendar";
-  import { solarToLunar, lunarFestival, isLunarNewYearsEve } from "../core/lunar";
+  import { getMonthGrid } from "../features/calendar/calendar";
+  import { solarToLunar, lunarFestival, isLunarNewYearsEve } from "../features/calendar/lunar";
 
   let { cellId }: { cellId?: string } = $props();
 

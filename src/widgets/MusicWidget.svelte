@@ -3,7 +3,7 @@
   // 显示封面 / 标题 / 歌手，提供 上一曲 / 播放暂停 / 下一曲 控制（仅 Windows 生效）
   import { invoke } from "@tauri-apps/api/core";
   import { log } from "../core/logger";
-  import { openLyrics } from "../core/lyricsState.svelte";
+  import { openLyrics } from "../features/music/lyricsState.svelte";
 
   let { cellId }: { cellId?: string } = $props();
 

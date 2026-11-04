@@ -8,6 +8,47 @@
 - **小版本（patch，x.y.z+1）**：小功能叠加、bug 修复、体验优化（如 v0.4.1）
 - **大版本（minor/major，x.y+1 或 x+1.0）**：大的功能变更、核心交互改变（如 v0.5.0、v1.0.0）
 - 由开发自主判断归类并决定版本号；发布流程固定：release/x.y.z 分支 → 版本号 → 合并 → 标签 → CI 构建 → 草稿 Release
+## 未发布（小磁贴操作按钮分档 + 「⋯」操作菜单）🎛
+
+- **问题**：编辑模式下磁贴右上角固定 4 个 22px 操作按钮（移入文件夹/自定义/设置/删除），按钮条宽 100px；
+  而磁贴宽度由 `appearance.tileSize` 决定（40–120，默认 84，常见 52），1×1 小磁贴仅 40–120px 宽
+  → 按钮条越出磁贴、压到相邻磁贴（文件夹视图同样受影响）。
+- **根因**：按钮条宽度固定、磁贴宽度可变，二者无联动；`.widget-tile` 还有 `overflow: hidden`，
+  小尺寸时按钮被直接裁掉（部分按钮不可见）。
+- **修复（容器查询分档，CSS `@container` + `container-type: inline-size`）**：
+  - ≤60px：只显示「⋯」20px（全部操作走弹出菜单）
+  - 61–99px：「⋯」+「×」20px
+  - 100–119px：全部按钮 20px 紧凑
+  - ≥120px：全部按钮 22px、间距恢复 4px
+- **新交互**：小磁贴点「⋯」弹出磁贴操作菜单（`TileActionMenu`），菜单用 `position: fixed` 挂到
+  `App.svelte` 根节点（避开 `.widget-tile overflow:hidden` 与编辑抖动 `transform` 形成的包含块），
+  自动按视口边界收敛/翻转到按钮上方；Esc、窗口 resize、窗口失焦关闭；菜单项 = 该磁贴实际可用的
+  移入文件夹 / 自定义 / 插件设置 / 删除。
+- **文件**：新增 `src/core/tileMenu.svelte.ts`、`src/components/TileActionMenu.svelte`；
+  改 `IconTile/WidgetTile/FolderTile`（`container-type` + 分档 + `tileActions` 菜单数据）、
+  `core/editorState.svelte.ts`（关闭全部浮层时一并关闭菜单）、`App.svelte`（挂载 `<TileActionMenu />`）。
+- **验证**：`svelte-check` 0 error；`vitest` 11 files / 90 tests 通过；`vite build` 通过；
+  dev 实测 tileSize 52px：小磁贴仅「⋯」、按钮条不再越界；2×1 组件磁贴（126px）四个按钮完整落在磁贴内。
+
+## 未发布（重构：插件解耦与设计原则优化）🚧
+
+- **动机**：解耦审计发现「加一个内置小组件」需要改 4 处框架代码（注册表、默认尺寸、HA 特判、文档），
+  且 `core/` 持有具体小组件语义（HA 数据形状、歌词全局状态、日历/农历逻辑）——违反 OCP/SRP/DIP。
+- **前端注册表自治**：新增 `src/widgets/types.ts` + `src/widgets/defs/*.def.ts`（13 个，一个组件一个文件），
+  `src/widgets/index.ts` 改为 `import.meta.glob` 收集；新增内置组件 = 新增 def 文件（OCP）。
+- **契约显式化**：`WidgetDefinition{ component, defaultSize, editable? }`；`WidgetTile` 不再按
+  `widgetComponent === "homeassistant"` 特判，改为 `def.editable`（DIP）。
+- **域逻辑下沉**：`src/core/{calendar,lunar}.ts` → `src/features/calendar/`；
+  `src/core/{lyrics,lyricsState}.svelte.ts` + `src/components/LyricsPanel.svelte` → `src/features/music/`；
+  core 不再认识具体小组件语义（SRP）。
+- **数据形状不外泄**：`widgetRuntime` 新增可选 `getName(data)` 钩子；`layoutActions` 取实例名改为
+  `getWidgetInstanceName(cellId)`，不再强转 HA 的 `{friendlyName}[]` 结构（ISP/DIP）。
+- **Rust 发现层收敛**：`discovery.rs` 三处 `PluginInfo` 构造收敛为 `plugin_info_from` /
+  `provider_info_from` / `sub_plugin_from`；`scan_plugin_dir(dir, builtin, …)` 显式接收 builtin
+  （推断逻辑只剩调用方一处），并新增 provider 展平单测 `scan_plugin_dir_flattens_provider_sub_plugins`。
+- **验证**：`svelte-check` 0 error；`vitest` 11 files / 90 tests 通过；`cargo test -p homedesktop-core`
+  23 passed；`vite build` 通过；功能与界面行为不变。
+
 ## 2026-09-11（发布 v0.12.1：框架重构，无行为变化）🔧
 
 - **内容**（自 v0.12.0，纯内部结构重构，功能与界面行为不变）：

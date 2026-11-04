@@ -16,6 +16,8 @@ export interface WidgetModule<T> {
   fetch: () => Promise<T>;
   /** 刷新周期（毫秒） */
   refreshMs: number;
+  /** 可选：从数据里取实例名称（如 HA 实体的友好名），供宿主做标题预填 */
+  getName?: (data: T) => string;
 }
 
 /** 缓存（$state 使组件渲染响应刷新） */
@@ -37,6 +39,18 @@ export function unregisterWidget(id: string): void {
 
 export function getWidgetData<T>(id: string): T | undefined {
   return widgetCache[id]?.data as T | undefined;
+}
+
+/** 小组件自报的实例名称；未注册/无 getName 时返回空串（宿主不感知数据结构） */
+export function getWidgetInstanceName(id: string): string {
+  const mod = modules.get(id);
+  const entry = widgetCache[id];
+  if (!mod?.getName || !entry) return "";
+  try {
+    return mod.getName(entry.data as never) || "";
+  } catch {
+    return "";
+  }
 }
 
 export function getWidgetFetchedAt(id: string): number {

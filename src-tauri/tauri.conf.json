@@ -44,13 +44,19 @@
     "resources": [
       "resources/WebView2Loader.dll",
       "resources/plugins/system-apps",
-      "resources/plugins/clock",
-      "resources/plugins/weather",
+      "resources/plugins/anniversary",
       "resources/plugins/calendar",
+      "resources/plugins/clipboard",
+      "resources/plugins/clock",
+      "resources/plugins/homeassistant",
+      "resources/plugins/marketquotes",
+      "resources/plugins/music",
+      "resources/plugins/netmon",
+      "resources/plugins/news",
+      "resources/plugins/pomodoro",
       "resources/plugins/sysmonitor",
       "resources/plugins/todo",
-      "resources/plugins/music",
-      "resources/plugins/homeassistant"
+      "resources/plugins/weather"
     ],
     "windows": {
       "nsis": {

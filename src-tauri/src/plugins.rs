@@ -4,10 +4,7 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
-use homedesktop_core::{
-    collect_plugins_with_builtin, launch_plugin_action, read_layout_from, write_layout_to, Layout,
-    PluginInfo,
-};
+use homedesktop_core::{collect_plugins_with_builtin, PluginInfo};
 
 /// 插件目录优先级：用户数据目录 > 资源目录 > 开发期向上查找（exe 位置 / cwd 的祖先目录）
 fn plugin_dirs(app: &AppHandle) -> Vec<PathBuf> {
@@ -43,13 +40,14 @@ fn plugin_dirs(app: &AppHandle) -> Vec<PathBuf> {
     // 去重（保持顺序）
     let mut seen = std::collections::HashSet::new();
     dirs.retain(|d| seen.insert(d.clone()));
-    eprintln!("[homedesktop] plugin dirs: {dirs:?}");
     dirs
 }
 
 #[tauri::command]
 pub fn plugins_list(app: AppHandle) -> Vec<PluginInfo> {
-    collect_plugins_with_builtin(&plugin_dirs(&app))
+    let dirs = plugin_dirs(&app);
+    crate::log::debug(&format!("插件目录: {dirs:?}"));
+    collect_plugins_with_builtin(&dirs)
         .into_iter()
         .map(|(mut p, builtin)| {
             p.builtin = builtin;

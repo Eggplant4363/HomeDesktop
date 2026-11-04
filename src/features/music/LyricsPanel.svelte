@@ -2,10 +2,10 @@
   // 歌词面板：LRCLIB 同步歌词，随播放进度逐行高亮并自动居中滚动
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { fetchLyrics, lineIndexAt, parseLrc } from "../core/lyrics";
-  import type { LyricLine, LyricsResult } from "../core/lyrics";
-  import { lyrics } from "../core/lyricsState.svelte";
-  import { log } from "../core/logger";
+  import { fetchLyrics, lineIndexAt, parseLrc } from "./lyrics";
+  import type { LyricLine, LyricsResult } from "./lyrics";
+  import { lyrics } from "./lyricsState.svelte";
+  import { log } from "../../core/logger";
 
   let { onclose }: { onclose?: () => void } = $props();
 

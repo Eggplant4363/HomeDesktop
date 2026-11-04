@@ -226,6 +226,8 @@
         id: cellId,
         refreshMs: 1000,
         fetch: () => (configured ? fetchStates() : Promise.resolve(states)),
+        // 供宿主做标题预填：小组件自己知道数据里哪一项是「名字」
+        getName: (list) => list?.[0]?.friendlyName ?? "",
       });
     }
     // 挂载时从运行时缓存恢复状态（搜索过滤重挂时立即显示，不闪"连接中"）

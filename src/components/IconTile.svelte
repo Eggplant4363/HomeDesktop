@@ -5,6 +5,7 @@
   import { appearance } from "../core/appearance.svelte";
   import { iconGlyphSize, iconEmojiFontSize, iconRadius } from "../core/iconStandard";
   import { createTileResize } from "./tileResize.svelte";
+  import { openTileMenu, type TileMenuItem } from "../core/tileMenu.svelte";
 
   let {
     item,
@@ -68,6 +69,17 @@
   /** 网页快捷方式：插件含 url 设置项 → 显示网站 favicon */
   const urlDefault = $derived(plugin?.settings?.find((s) => s.key === "url")?.default);
   const isWebIcon = $derived(urlDefault !== undefined);
+  /** 「⋯」菜单的全量操作：小磁贴隐藏按钮后，所有动作仍然可达 */
+  const tileActions = $derived.by((): TileMenuItem[] => {
+    const list: TileMenuItem[] = [];
+    if (onmove) list.push({ key: "move", icon: "📁", label: "移入文件夹", run: () => onmove?.(item.id) });
+    if (onedit) list.push({ key: "edit", icon: "📝", label: "自定义（重命名 / 图标 / 颜色）", run: () => onedit?.(item.id) });
+    if (onsettings && plugin?.settings?.length) {
+      list.push({ key: "settings", icon: "⚙", label: "插件设置", run: () => onsettings?.(item.id) });
+    }
+    list.push({ key: "delete", icon: "🗑", label: "删除", danger: true, run: () => ondelete?.(item.id) });
+    return list;
+  });
 </script>
 
 <div
@@ -81,6 +93,16 @@
 >
   {#if editMode}
     <div class="actions">
+      <!-- 小磁贴只留「⋯」：点开弹出全量操作，避免按钮条越出磁贴压到邻格 -->
+      <button
+        class="act more"
+        title="更多操作"
+        aria-haspopup="menu"
+        onclick={(e) => {
+          e.stopPropagation();
+          openTileMenu((e.currentTarget as HTMLElement).getBoundingClientRect(), tileActions);
+        }}
+      >⋯</button>
       {#if onmove}
         <button
           class="act move"
@@ -186,6 +208,8 @@
     border-radius: var(--radius);
     cursor: pointer;
     transition: transform 0.12s, background 0.15s;
+    /* 容器查询基准：右上角操作按钮按磁贴实际宽度分档，小磁贴不再溢出 */
+    container-type: inline-size;
   }
   .tile:hover {
     background: var(--bg-hover);
@@ -251,18 +275,18 @@
   }
   .actions {
     position: absolute;
-    top: 6px;
-    right: 8px;
+    top: 4px;
+    right: 4px;
     display: flex;
-    gap: 4px;
+    gap: 2px;
     z-index: 2;
   }
   .act {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     border: none;
     border-radius: 50%;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1;
     cursor: pointer;
     color: #fff;
@@ -270,6 +294,7 @@
     align-items: center;
     justify-content: center;
     padding: 0;
+    flex-shrink: 0;
   }
   .act.move {
     background: var(--accent);
@@ -280,10 +305,47 @@
   .act.settings {
     background: var(--fg-dim);
   }
-  .act.resize {
-    background: var(--accent);
-  }
   .act.del {
     background: var(--danger);
+  }
+  /* 分档 1（默认，≤60px）：只留「⋯」，全部操作走弹出菜单（按钮数 = 4×20+3×2 = 86 > 60） */
+  .act:not(.more) {
+    display: none;
+  }
+  .act.more {
+    display: flex;
+    background: var(--fg-dim);
+    font-size: 13px;
+  }
+  .act.more:hover {
+    background: var(--accent);
+  }
+  /* 分档 2（61–99px）：删除常驻（2×20+2 = 42 ≤ 61-4） */
+  @container (min-width: 61px) {
+    .act.del {
+      display: flex;
+    }
+  }
+  /* 分档 3（100–119px）：按钮全部展开，20px 紧凑尺寸（4×20+3×2 = 86 ≤ 100-4） */
+  @container (min-width: 100px) {
+    .act:not(.more) {
+      display: flex;
+    }
+    .act.more {
+      display: none;
+    }
+  }
+  /* 分档 4（≥120px）：恢复 22px 常规尺寸与间距（4×22+3×4 = 100 ≤ 120-8） */
+  @container (min-width: 120px) {
+    .actions {
+      top: 6px;
+      right: 8px;
+      gap: 4px;
+    }
+    .act {
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+    }
   }
 </style>

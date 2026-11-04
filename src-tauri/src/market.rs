@@ -1,9 +1,8 @@
 //! 插件市场：本地 market/ 扫描安装 + 远程 index.json 拉取与下载安装（阶段4 从 plugins.rs 拆出）。
 
-use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
-use homedesktop_core::{collect_plugins_with_builtin, PluginInfo};
+use homedesktop_core::PluginInfo;
 use crate::plugins::plugins_list;
 #[tauri::command]
 pub fn plugins_install(app: AppHandle, zip_path: String) -> Result<PluginInfo, String> {

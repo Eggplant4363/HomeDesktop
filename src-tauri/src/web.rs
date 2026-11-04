@@ -1,7 +1,6 @@
 //! 网页抓取：标题与站点图标（失败返回 None，前端回退 emoji）。
 //! 阶段4 从 plugins.rs 拆出。
 
-use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 #[tauri::command]
 pub async fn web_fetch_title(url: String) -> Result<Option<String>, String> {

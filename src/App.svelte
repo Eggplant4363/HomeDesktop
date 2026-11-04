@@ -19,7 +19,8 @@
   import SettingsDialog from "./components/SettingsDialog.svelte";
   import EditDialogs from "./components/EditDialogs.svelte";
   import PluginsPanel from "./components/PluginsPanel.svelte";
-  import LyricsPanel from "./components/LyricsPanel.svelte";
+  import LyricsPanel from "./features/music/LyricsPanel.svelte";
+  import TileActionMenu from "./components/TileActionMenu.svelte";
 
   import { open } from "@tauri-apps/plugin-dialog";
   import { loadPlugins } from "./core/pluginLoader";
@@ -45,7 +46,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { listen } from "@tauri-apps/api/event";
   import { log } from "./core/logger";
-  import { lyrics, closeLyrics } from "./core/lyricsState.svelte";
+  import { lyrics, closeLyrics } from "./features/music/lyricsState.svelte";
 
   // ---- 拆出的模块 ----
   import {
@@ -430,6 +431,9 @@
     <LyricsPanel onclose={closeLyrics} />
   {/if}
 </main>
+
+<TileActionMenu />
+
 
 <style>
   .shell {

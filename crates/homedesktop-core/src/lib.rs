@@ -88,10 +88,58 @@ mod tests {
 
         let mut seen = HashSet::new();
         let mut out = Vec::new();
-        scan_plugin_dir(&dir, &mut seen, &mut out);
+        scan_plugin_dir(&dir, false, &mut seen, &mut out);
 
         assert_eq!(out.len(), 1, "只有合法 manifest 被收集");
         assert_eq!(out[0].id, "dev.homedesktop.demo");
+    }
+
+    /// provider 容器测试用 manifest：父插件 + 两个子插件（含 domain）
+    fn sample_provider_manifest() -> &'static str {
+        r#"{
+            "id": "com.example.provider",
+            "name": "Provider",
+            "version": "0.2.0",
+            "type": "provider",
+            "emoji": "🔌",
+            "settings": [{ "key": "url", "label": "地址", "type": "text" }],
+            "plugins": [
+                { "id": "com.example.provider.a", "name": "A", "type": "widget",
+                  "domain": "light", "widgetComponent": "clock" },
+                { "id": "com.example.provider.b", "name": "B", "type": "widget" }
+            ]
+        }"#
+    }
+
+    #[test]
+    fn scan_plugin_dir_flattens_provider_sub_plugins() {
+        let dir = temp_dir("provider");
+        fs::create_dir_all(dir.join("prov")).unwrap();
+        fs::write(dir.join("prov/manifest.json"), sample_provider_manifest()).unwrap();
+
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        scan_plugin_dir(&dir, true, &mut seen, &mut out);
+
+        assert_eq!(out.len(), 3, "provider 容器 + 两个子插件");
+        let parent = out.iter().find(|p| p.id == "com.example.provider").unwrap();
+        assert_eq!(parent.plugin_type, "provider");
+        assert!(parent.widget_component.is_none(), "容器自身不挂组件");
+        assert!(parent.builtin, "builtin 由调用方传入，应透传给容器");
+        assert_eq!(parent.settings.len(), 1, "共享设置留在容器上");
+
+        let sub = out
+            .iter()
+            .find(|p| p.id == "com.example.provider.a")
+            .unwrap();
+        assert_eq!(sub.plugin_type, "widget");
+        assert_eq!(sub.provider_id.as_deref(), Some("com.example.provider"));
+        assert_eq!(sub.provider_name.as_deref(), Some("Provider"));
+        assert_eq!(sub.domain.as_deref(), Some("light"));
+        assert_eq!(sub.version, "0.2.0", "子插件继承父版本");
+        assert_eq!(sub.widget_component.as_deref(), Some("clock"));
+        assert!(sub.builtin);
+        assert_eq!(sub.dir.as_deref(), parent.dir.as_deref(), "子插件共用插件目录");
     }
 
     #[test]
