@@ -16,6 +16,7 @@
     onsettings,
     onresizeto,
     onresizeend,
+    oncontextmenu,
   }: {
     item: IconCell;
     /** 编辑模式：常显缩放/移入/删除操作 */
@@ -29,6 +30,8 @@
     onresizeto?: (id: string, w: number, h: number) => void;
     /** 松开手柄时回调（一次性持久化） */
     onresizeend?: (id: string) => void;
+    /** 插件 iframe 内右键 → 宿主弹菜单 */
+    oncontextmenu?: (id: string, x: number, y: number) => void;
   } = $props();
 
   // ---------- 拖拽缩放手柄（阶段5：共用 createTileResize） ----------
@@ -140,6 +143,7 @@
       plugin={plugin}
       cellId={item.id}
       onopensettings={() => onsettings?.(item.id)}
+      oncontextmenu={(x, y) => oncontextmenu?.(item.id, x, y)}
     />
   {:else}
     <div class="unknown">

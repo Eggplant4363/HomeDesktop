@@ -8,6 +8,25 @@
 - **小版本（patch，x.y.z+1）**：小功能叠加、bug 修复、体验优化（如 v0.4.1）
 - **大版本（minor/major，x.y+1 或 x+1.0）**：大的功能变更、核心交互改变（如 v0.5.0、v1.0.0）
 - 由开发自主判断归类并决定版本号；发布流程固定：release/x.y.z 分支 → 版本号 → 合并 → 标签 → CI 构建 → 草稿 Release
+
+## 未发布（右键菜单：图标 / 小组件 / 文件夹 / 空白区）🖱
+
+- **能力**：右键任意磁贴弹出类型化菜单；文件夹视图内的磁贴、插件小组件 iframe 内的右键（桥转发 `ctx`）同样可弹出；
+  空白处右键弹出桌面菜单。菜单 fixed 定位、靠近屏幕边缘时自动翻转、Esc / 窗口缩放 / 失焦自动关闭，分组之间画细分隔线。
+- **菜单内容**：
+  - 文件夹：打开、重命名/换图标、调整大小、解散文件夹（内容回到桌面）、删除（含内部图标）
+  - 桌面图标：打开、打开所在位置（`explorer /select`）、打开方式…（`OpenAs_RunDLL`）、复制路径、自定义、
+    插件/实体设置、移入文件夹、从桌面移除
+  - 小组件：刷新数据、自定义标题/图标、调整大小、插件/实体设置、移入文件夹、移除小组件
+  - 文件夹内磁贴：打开/刷新、自定义、插件设置、移到桌面、删除图标
+  - 空白区：添加图标或小组件、整理图标（编辑模式）、进入/退出编辑模式、外观设置、上一页/下一页（多页时）
+- **文件**：新增 `src/core/cellMenu.svelte.ts`（按类型装配菜单项）、`src/core/shellActions.svelte.ts`（打开所在位置/打开方式/复制文本）；
+  `src/core/tileMenu.svelte.ts` 增加分组与 `openMenuAt`（边界翻转）；`TileActionMenu.svelte` 渲染分组分隔线；
+  `folderOps.svelte.ts` 新增 `dissolveFolder`；`layoutActions.svelte.ts` 新增 `compactPage`；
+  `Grid.svelte` / `FolderView.svelte` 挂 `oncontextmenu`；`PluginWidgetHost` + `WidgetTile` 增加 iframe 右键转发；
+  `src-tauri/src/apps.rs` 新增 `reveal_path` / `open_with` 并在 `lib.rs` 注册。
+- **验证**：`svelte-check` 0 error（9 个既有 warning）；`vitest` 13 files / 104 tests；`cargo check` 通过；dev 热更新无报错。
+
 ## 未发布（系统拖入：文件/应用/文件夹 直接生成桌面图标）📥
 
 - **能力**：从资源管理器 / 桌面把文件、应用（exe / 快捷方式）、文件夹拖进窗口，松开即在落点生成图标；

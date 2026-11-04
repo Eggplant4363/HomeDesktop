@@ -25,6 +25,7 @@
     toggleSettingsTarget,
   } from "../core/layoutActions.svelte";
   import { editor } from "../core/editorState.svelte";
+  import { openCellMenu } from "../core/cellMenu.svelte";
 
   let {
     /** 文件夹内"＋ 添加"按钮 → 打开添加菜单 */
@@ -216,6 +217,17 @@
     openFolder.folderId = null;
   }
 
+  /** 右键：文件夹内图标弹同款类型化菜单；空白处忽略 */
+  function onContextMenu(e: MouseEvent): void {
+    e.preventDefault();
+    if (!folder) return;
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-cell-id]");
+    const id = el?.dataset.cellId;
+    if (!id) return;
+    const icon = folder.items.find((i) => i.id === id);
+    if (icon) openCellMenu(icon, e.clientX, e.clientY, folder.id);
+  }
+
   function beginDrag(id: string): void {
     if (dragging) return;
     dragging = true;
@@ -302,6 +314,7 @@
     onpointerup={onPointerUp}
     onpointercancel={onPointerCancel}
     onclick={onGridClick}
+    oncontextmenu={onContextMenu}
     onkeydown={(e) => {
       if (e.key === "Escape") endDrag();
     }}
@@ -330,6 +343,7 @@
               onresizeto={resizeTo}
               onresizeend={resizeEnd}
               onsettings={() => toggleSettingsTarget(icon.id)}
+              oncontextmenu={(_id, x, y) => openCellMenu(icon, x, y, folder.id)}
             />
           {:else}
             <IconTile

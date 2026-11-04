@@ -266,6 +266,53 @@ pub fn launch_path(path: String) -> Result<(), String> {
     })
 }
 
+/// 在系统文件管理器中定位：文件用 explorer /select，目录直接打开。
+/// 右键菜单「打开所在位置」用；仅 Windows 实现。
+#[tauri::command]
+pub fn reveal_path(path: String) -> Result<(), String> {
+    crate::log::info(&format!("reveal_path: {path}"));
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+        let p = Path::new(&path);
+        let mut cmd = Command::new("explorer");
+        if p.is_dir() {
+            cmd.arg(&path);
+        } else {
+            cmd.arg(format!("/select,{path}"));
+        }
+        cmd.spawn()
+            .map_err(|e| format!("无法打开资源管理器: {e}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        Err("打开所在位置仅支持 Windows".into())
+    }
+}
+
+/// 打开「打开方式」对话框（Windows 的 OpenAs_RunDLL；右键菜单用）。
+#[tauri::command]
+pub fn open_with(path: String) -> Result<(), String> {
+    crate::log::info(&format!("open_with: {path}"));
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+        Command::new("rundll32.exe")
+            .arg("shell32.dll,OpenAs_RunDLL")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("无法打开「打开方式」: {e}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        Err("打开方式仅支持 Windows".into())
+    }
+}
+
 /// Windows 高清图标提取：
 /// 1) SHGetFileInfoW(SHGFI_SYSICONINDEX) 取系统图标索引
 /// 2) SHGetImageList(SHIL_JUMBO) 取 256×256 高清图标（HICON）

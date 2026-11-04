@@ -4,6 +4,7 @@
   import { tileMenu, closeTileMenu } from "../core/tileMenu.svelte";
 
   let menuEl: HTMLDivElement | undefined = $state();
+  let clampScheduled = false;
 
   function close(): void {
     closeTileMenu();
@@ -16,6 +17,27 @@
       close();
     }
   }
+
+  // 渲染后用实测 rect 把菜单平移回视口（估算高度只是粗排；实测才是准绳）。
+  // 只在每次打开后做一次 rAF，避免写入样式触发响应式循环把主线程跑死。
+  $effect(() => {
+    if (!tileMenu.open || !menuEl || clampScheduled) return;
+    clampScheduled = true;
+    requestAnimationFrame(() => {
+      clampScheduled = false;
+      const el = menuEl;
+      if (!el) return;
+      el.style.transform = "";
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let dx = Math.min(0, vw - 8 - r.right);
+      let dy = Math.min(0, vh - 8 - r.bottom);
+      if (r.left + dx < 8) dx = 8 - r.left;
+      if (r.top + dy < 8) dy = 8 - r.top;
+      if (dx !== 0 || dy !== 0) el.style.transform = "translate(" + dx + "px," + dy + "px)";
+    });
+  });
 
   $effect(() => {
     if (!tileMenu.open) return;
@@ -49,7 +71,10 @@
     bind:this={menuEl}
     style="left:{tileMenu.x}px; top:{tileMenu.y}px;"
   >
-    {#each tileMenu.items as it (it.key)}
+    {#each tileMenu.items as it, i (it.key)}
+      {#if i > 0 && it.group !== undefined && it.group !== tileMenu.items[i - 1].group}
+        <div class="sep" role="separator"></div>
+      {/if}
       <button
         class="mi"
         class:danger={it.danger}
@@ -78,7 +103,7 @@
   .menu {
     position: fixed;
     z-index: 121;
-    width: 176px;
+    width: 204px;
     padding: 5px;
     box-sizing: border-box;
     background: var(--bg-elev);
@@ -87,6 +112,19 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
     display: flex;
     flex-direction: column;
+  }
+  .sep {
+    height: 11px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .sep::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 5px;
+    border-top: 1px solid var(--border);
   }
   .mi {
     display: flex;

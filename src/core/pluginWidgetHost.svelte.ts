@@ -48,6 +48,11 @@ const BRIDGE_SHIM = `(function(){
     if (t && t.closest && t.closest("button,input,select,textarea,a,[data-hd-noopen]")) return;
     window.parent.postMessage({ __hd: true, t: "click" }, "*");
   }, true);
+  // 右键：阻止 iframe 内的 WebView2 默认菜单，转发给宿主统一弹网格菜单
+  document.addEventListener("contextmenu", function(e){
+    e.preventDefault();
+    window.parent.postMessage({ __hd: true, t: "ctx", x: e.clientX, y: e.clientY }, "*");
+  }, true);
 })();`;
 
 /** 构造沙箱 iframe 的 srcdoc（插件 JS 内容内联，避免沙箱内跨源加载 asset 被阻；纯函数便于单测） */

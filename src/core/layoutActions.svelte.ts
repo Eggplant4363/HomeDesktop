@@ -27,6 +27,7 @@ import {
   updateIconAppearance,
 } from "./stores.svelte";
 import { saveLayout } from "./persistence";
+import { activePageCols, activePageRows, findFreeSlot, type Rect } from "./layout";
 import { installPlugin, loadPlugins, launchCell } from "./pluginLoader";
 import type { AppInfo } from "./pluginLoader";
 import { getWidgetDef } from "../widgets";
@@ -481,4 +482,38 @@ async function setCellSettingName(cellId: string, pluginId: string, name: string
 /** 小组件自报的实例名称（如 HA 实体的友好名）；宿主不再感知具体数据结构 */
 function getWidgetDataName(cellId: string): string {
   return getWidgetInstanceName(cellId);
+}
+
+// ---------- 布局整理 ----------
+
+/**
+ * 整理当前页：按「先上后下、先左后右」的阅读顺序重新紧凑摆放（自动找空位，不删不重排内容）。
+ * 保留每个单元自身的尺寸；全部就位后统一持久化。
+ */
+export function compactPage(page = currentPage.index): boolean {
+  const arr = layout.pages[page];
+  if (!arr || arr.length < 2) return false;
+  const cols = activePageCols;
+  const sorted = [...arr].sort(
+    (a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0),
+  );
+  const occupied: Rect[] = [];
+  let changed = false;
+  for (const cell of sorted) {
+    const w = cell.size?.w ?? 1;
+    const h = cell.size?.h ?? 1;
+    const slot = findFreeSlot(occupied, cols, w, h, activePageRows);
+    occupied.push({ x: slot.x, y: slot.y, w, h });
+    if (cell.x !== slot.x || cell.y !== slot.y) {
+      cell.x = slot.x;
+      cell.y = slot.y;
+      changed = true;
+    }
+  }
+  if (changed) {
+    persist();
+    log.info(`整理当前页: ${arr.length} 个单元已紧凑排列`);
+    toast("已整理当前页图标");
+  }
+  return changed;
 }

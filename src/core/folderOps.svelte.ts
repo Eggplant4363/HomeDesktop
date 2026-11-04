@@ -186,3 +186,23 @@ export function moveIconToFolder(iconId: string, folderId: string): boolean {
   }
   return false;
 }
+
+/** 解散文件夹：移除文件夹本身，内部图标按原顺序回到所在页（自动找空位，满则顺延到后续页） */
+export function dissolveFolder(folderId: string): number {
+  const found = findFolder(folderId);
+  if (!found) return 0;
+  const { page, folder } = found;
+  const arr = layout.pages[page];
+  const idx = arr.findIndex((c) => c.kind === "folder" && c.id === folderId);
+  if (idx >= 0) arr.splice(idx, 1);
+  if (openFolder.folderId === folderId) openFolder.folderId = null;
+
+  let moved = 0;
+  for (const item of folder.items) {
+    // 清掉文件夹内的局部坐标，交给 addCell 重新找空位
+    const icon: IconCell = { ...item, x: undefined, y: undefined };
+    addCell(icon, page);
+    moved++;
+  }
+  return moved;
+}

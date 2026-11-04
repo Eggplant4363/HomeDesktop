@@ -10,7 +10,6 @@
   import { filterCells } from "../core/search";
   import { PAGE_COLS, setActivePageCols, setActivePageRows } from "../core/layout";
   import { setGridGeom } from "../core/gridGeom.svelte";
-  import { log } from "../core/logger";
   // 阶段2：直接调用动作模块，替代原先 App 逐层透传的 on* 回调
   import {
     deleteCell,
@@ -30,6 +29,7 @@
     nextPage,
   } from "../core/layoutActions.svelte";
   import { editor } from "../core/editorState.svelte";
+  import { openCellMenu, openDesktopMenu } from "../core/cellMenu.svelte";
   import { hideWindow, onSwipeMove, onSwipeEnd, winFx } from "../core/windowFx.svelte";
 
   let {
@@ -530,6 +530,21 @@
     if (delta > 0) onwheelnav?.(1);
     else onwheelnav?.(-1);
   }
+
+  /** 右键：单元格弹类型化菜单；空白处弹桌面菜单（main.ts 已全局屏蔽默认菜单） */
+  function onContextMenu(e: MouseEvent): void {
+    e.preventDefault();
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-cell-id]");
+    const id = el?.dataset.cellId;
+    if (id) {
+      const cell = visible.find((c) => c.id === id);
+      if (cell) {
+        openCellMenu(cell, e.clientX, e.clientY);
+        return;
+      }
+    }
+    openDesktopMenu(e.clientX, e.clientY);
+  }
 </script>
 
 <div
@@ -544,6 +559,7 @@
   onpointercancel={onPointerCancel}
   onclick={onClickCapture}
   onwheel={onWheel}
+  oncontextmenu={onContextMenu}
   onkeydown={(e) => {
     if (e.key === "Escape") endDrag();
   }}
@@ -594,6 +610,7 @@
             onresizeto={resizeTo}
             onresizeend={resizeEnd}
             onsettings={() => toggleSettingsTarget(cell.id)}
+            oncontextmenu={(_id, x, y) => openCellMenu(cell, x, y)}
           />
         </div>
       {:else}

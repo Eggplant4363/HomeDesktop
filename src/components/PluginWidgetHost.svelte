@@ -13,21 +13,30 @@
     plugin,
     cellId,
     onopensettings,
+    oncontextmenu,
   }: {
     plugin: PluginInfo;
     cellId: string;
     /** 插件 iframe 内点击（非交互元素）→ 打开设置 */
     onopensettings?: () => void;
+    /** 插件 iframe 内右键 → 宿主弹菜单（视口坐标） */
+    oncontextmenu?: (x: number, y: number) => void;
   } = $props();
 
   let error = $state("");
   let srcdoc = $state("");
+  let frame = $state<HTMLIFrameElement | null>(null);
 
   function onMessage(e: MessageEvent): void {
     const d = e.data;
     if (!d || d.__hd !== true) return;
     if (d.t === "click") {
       onopensettings?.();
+      return;
+    }
+    if (d.t === "ctx") {
+      const r = frame?.getBoundingClientRect();
+      if (r && oncontextmenu) oncontextmenu(r.left + Number(d.x || 0), r.top + Number(d.y || 0));
       return;
     }
     handleBridgeMessage(e);
@@ -74,6 +83,7 @@
   {#if srcdoc}
     <iframe
       class="frame"
+      bind:this={frame}
       sandbox="allow-scripts"
       title="插件小组件"
       srcdoc={srcdoc}
