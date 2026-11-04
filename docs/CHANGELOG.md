@@ -8,6 +8,20 @@
 - **小版本（patch，x.y.z+1）**：小功能叠加、bug 修复、体验优化（如 v0.4.1）
 - **大版本（minor/major，x.y+1 或 x+1.0）**：大的功能变更、核心交互改变（如 v0.5.0、v1.0.0）
 - 由开发自主判断归类并决定版本号；发布流程固定：release/x.y.z 分支 → 版本号 → 合并 → 标签 → CI 构建 → 草稿 Release
+## 未发布（系统拖入：文件/应用/文件夹 直接生成桌面图标）📥
+
+- **能力**：从资源管理器 / 桌面把文件、应用（exe / 快捷方式）、文件夹拖进窗口，松开即在落点生成图标；
+  图标取系统真实图标（复用 `app_icon`，`.lnk` 自动解析目标文件图标），双击按系统默认方式打开。
+- **交互**：拖拽悬停时整窗虚线高亮 + 底部「松开 · 添加到桌面」提示；一次拖入多个文件时首个按落点放置、
+  其余自动填入空位；文件夹视图打开时拖入则直接放进当前文件夹。
+- **去重**：按路径（不区分大小写）比对整个布局（含文件夹内），已存在的跳过并在 toast 中提示数量。
+- **落点定位**：`Grid` 度量后把磁贴 / 间距 / 列数 / 画布位置写入 `core/gridGeom.svelte.ts`；
+  Tauri 原生 drag-drop 的物理像素坐标经 `devicePixelRatio` 换算后映射到最近格子，被占用则退化为首个空位。
+- **文件**：新增 `src/core/externalDrop.svelte.ts`、`src/core/gridGeom.svelte.ts`、`src/core/dropTitle.ts`（+单测）；
+  改 `src/App.svelte`（`getCurrentWebview().onDragDropEvent` + 拖拽遮罩）、`src/components/Grid.svelte`（同步几何）、
+  `src-tauri/src/apps.rs`（`extract_icon_png` 支持 `.lnk` 目标图标，COM 在阻塞线程内初始化）。
+- **验证**：`svelte-check` 0 error；`vitest` 12 files / 97 tests；`cargo check` 通过。
+
 ## 未发布（小磁贴操作按钮分档 + 「⋯」操作菜单）🎛
 
 - **问题**：编辑模式下磁贴右上角固定 4 个 22px 操作按钮（移入文件夹/自定义/设置/删除），按钮条宽 100px；

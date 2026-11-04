@@ -9,6 +9,7 @@
   import { appearance } from "../core/appearance.svelte";
   import { filterCells } from "../core/search";
   import { PAGE_COLS, setActivePageCols, setActivePageRows } from "../core/layout";
+  import { setGridGeom } from "../core/gridGeom.svelte";
   import { log } from "../core/logger";
   // 阶段2：直接调用动作模块，替代原先 App 逐层透传的 on* 回调
   import {
@@ -243,6 +244,12 @@
     const mr = Math.max(1, Math.floor((gridEl.clientHeight - PAD * 2) / SLOT));
     if (mr !== maxRows) maxRows = mr;
     setActivePageRows(mr);
+
+    // 同步几何给「系统拖入」定位：视口坐标 → 格子坐标
+    if (canvasEl) {
+      const rect = canvasEl.getBoundingClientRect();
+      setGridGeom({ tile, gap, cols, pad: PAD, left: rect.left, top: rect.top });
+    }
   }
 
   // 首次挂载、图标大小/网格间距变化、窗口尺寸变化时重新度量（tile/gap/列数用于画布与吸附计算）

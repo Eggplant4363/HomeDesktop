@@ -5,7 +5,7 @@
   //   windowFx         窗口显隐动画、页面滑动切换
   //   layoutActions    图标/文件夹/页面增删改、拖放、启动、插件安装、备份
   //   appSettingsActions  外观/系统/代理设置
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import Grid from "./components/Grid.svelte";
   import FolderView from "./components/FolderView.svelte";
   import { fade } from "svelte/transition";
@@ -44,9 +44,11 @@
     ui,
   } from "./core/stores.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { listen } from "@tauri-apps/api/event";
   import { log } from "./core/logger";
   import { lyrics, closeLyrics } from "./features/music/lyricsState.svelte";
+  import { externalDrop, setExternalDropOver, addDroppedPaths } from "./core/externalDrop.svelte";
 
   // ---- 拆出的模块 ----
   import {
@@ -186,6 +188,9 @@
     }
   });
 
+  /** 系统拖入事件监听（onMount 注册、onDestroy 反注册；onDestroy 只能在组件初始化期调用） */
+  let unlistenDrop: (() => void) | undefined;
+
   onMount(async () => {
     // 任务栏不显示图标（全屏启动器用托盘控制）
     try {
@@ -211,10 +216,33 @@
       editor.showSearch = !editor.showSearch;
     });
 
+    // 系统拖入（资源管理器/桌面拖文件、应用、文件夹）→ 生成桌面图标
+    unlistenDrop = await getCurrentWebview().onDragDropEvent((event) => {
+      const p = event.payload;
+      if (p.type === "over" || p.type === "enter") {
+        const dpr = window.devicePixelRatio || 1;
+        setExternalDropOver(true, p.position.x / dpr, p.position.y / dpr);
+      } else if (p.type === "drop") {
+        setExternalDropOver(false);
+        const dpr = window.devicePixelRatio || 1;
+        void addDroppedPaths(p.paths, {
+          x: p.position.x / dpr,
+          y: p.position.y / dpr,
+        });
+      } else {
+        setExternalDropOver(false);
+      }
+    });
+
     log.info(
       `启动完成: 插件 ${plugins.length} 个, 页面 ${layout.pages.length} 页, ` +
         `主题 ${appearance.theme}, tileSize ${appearance.tileSize}`,
     );
+  });
+
+  onDestroy(() => {
+    unlistenDrop?.();
+    unlistenDrop = undefined;
   });
 
   // ---------- 顶层动作（薄封装：转调 core 模块） ----------
@@ -434,8 +462,37 @@
 
 <TileActionMenu />
 
+{#if externalDrop.over}
+  <div class="external-drop-hint" aria-hidden="true">
+    <div class="external-drop-pill">松开 · 添加到桌面</div>
+  </div>
+{/if}
+
 
 <style>
+  /* 系统拖入提示：整个窗口高亮 + 底部提示胶囊（不拦截事件，WebView 仍能收到原生拖放） */
+  .external-drop-hint {
+    position: fixed;
+    inset: 10px;
+    z-index: 3000;
+    pointer-events: none;
+    border: 2px dashed var(--accent, #4f8cff);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--accent, #4f8cff) 8%, transparent);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 42px;
+  }
+  .external-drop-pill {
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--bg-elev, #222);
+    color: var(--fg, #eee);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 35%);
+  }
   .shell {
     display: flex;
     flex-direction: column;

@@ -282,6 +282,21 @@ fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
     };
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 
+    // 快捷方式（.lnk）：优先按目标文件取图标（从桌面/资源管理器拖入的快捷方式很常见），
+    // 解析失败则回退为快捷方式自身图标。
+    let resolved: String;
+    let path: &str = if path.to_ascii_lowercase().ends_with(".lnk") {
+        use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+        // 图标提取运行在 spawn_blocking 线程，需自行初始化 COM；失败不阻塞后续 SHGetFileInfo 路径
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        }
+        resolved = resolve_lnk(std::path::Path::new(path)).unwrap_or_else(|| path.to_string());
+        resolved.as_str()
+    } else {
+        path
+    };
+
     unsafe {
         let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
 

@@ -15,6 +15,7 @@ A lightweight cross-platform (Windows / macOS / Linux) desktop launcher that man
 - **Appearance**: light / dark theme, background presets / custom color / local image wallpaper, icon size, grid spacing slider, transparency effects, per-icon emoji / color
 - **System tray**: single-click show / hide, quick menu; **launch on boot** toggle
 - **System apps panel**: scan registry + Start menu, show real system icons, one click to place them on the desktop
+- **Drag & drop to add**: drag files, apps (exe / shortcuts) or folders from Explorer / the desktop straight onto the board; an icon is created where you drop it, using the real system icon (shortcut targets resolved), opened with the default handler on double-click, and de-duplicated by path
 - **Plugin system v2**:
   - zip plugin packages (root `manifest.json`); in-app ＋ → install / update / uninstall; built-in plugins cannot be uninstalled
   - **Custom JS widgets**: plugin bundle `widget.js` custom elements run in an **iframe sandbox** (`allow-scripts`, no same-origin), bridged via `window.__homedesktopPlugin` postMessage for settings & capabilities
