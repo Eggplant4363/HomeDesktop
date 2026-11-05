@@ -1,7 +1,7 @@
 # 架构设计 — HomeDesktop
 
-> 版本：v2.0 ｜ 更新：2026-11-04 ｜ 适用版本：v0.12.1
-> 本版按当前代码（v0.12.1）重写；v1.0（2026-02-13）的插件 v1 模型已废弃，见 `PLUGIN_API.md`。
+> 版本：v2.0 ｜ 更新：2026-11-04 ｜ 适用版本：v0.12.2
+> 本版按当前代码（v0.12.2）重写；v1.0（2026-02-13）的插件 v1 模型已废弃，见 `PLUGIN_API.md`。
 
 ## 1. 分层
 
@@ -193,7 +193,7 @@ manifest.json ──discovery──▶ Vec<PluginInfo> ──plugins_list──�
   **插件 repo 每次更新 `market/` 后必须把 `market/index.json` 的 `base`、市场 README 中的 `base`
   与前端 `MarketList.svelte` 的 `DEFAULT_INDEX_URL` 同步到新 commit SHA**，否则应用读到旧索引。
 
-## 8. 目录结构（v0.12.1）
+## 8. 目录结构（v0.12.2）
 
 ```
 HomeDesktop/
@@ -240,5 +240,5 @@ HomeDesktop/
 | 日期 | 变更 |
 |---|---|
 | 2026-02-13 | v1.0 初始版（插件 v1：`entry` 动态脚本 + `tauri-plugin-store`） |
-| 2026-11-04 | v2.0 按 v0.12.1 现状重写：core crate、插件 v2（provider/iframe 沙箱/内置注册表 13 个）、
+| 2026-11-04 | v2.0 按 v0.12.2 现状重写：core crate、插件 v2（provider/iframe 沙箱/内置注册表 13 个）、
 市场分发、真实命令与数据流 |

@@ -1,7 +1,7 @@
 # HomeDesktop 插件开发 API
 
 > 版本：v2.2 ｜ 更新：2026-11-04 ｜ 面向第三方插件开发者
-> 对应框架：HomeDesktop v0.12.1（插件清单 schema v2，`sizes`/`settings` 为 v2 新增，`provider`/`widgetFile` 为 v2.1 新增）
+> 对应框架：HomeDesktop v0.12.2（插件清单 schema v2，`sizes`/`settings` 为 v2 新增，`provider`/`widgetFile` 为 v2.1 新增）
 
 ## 1. 插件是什么
 
