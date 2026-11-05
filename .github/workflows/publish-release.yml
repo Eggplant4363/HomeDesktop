@@ -1,0 +1,36 @@
+name: publish-release
+
+# 把 build.yml 生成的 draft Release 直接发布为正式 Release。
+# - push 到 main 时运行一次（幂等：没有草稿就什么都不做）
+# - 也可以在 Actions 页面手动 Run workflow
+# 说明：build.yml 的 release job 现在默认 draft: false（tag 推送即发布），
+# 这个工作流主要用于补发历史草稿 / 手动重发。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish draft releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          drafts=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
+            --jq '.[] | select(.draft == true) | "\(.id) \(.tag_name)"')
+          if [ -z "$drafts" ]; then
+            echo "no draft releases to publish"
+            exit 0
+          fi
+          echo "$drafts" | while read -r id tag; do
+            echo "publishing $tag (release id $id)"
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${id}" -f draft=false > /dev/null
+          done
+          echo "done"
