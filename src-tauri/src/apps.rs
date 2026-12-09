@@ -23,7 +23,7 @@ pub fn apps_scan() -> Vec<AppInfo> {
         scan_lnk_dir(&dir, &mut apps, &mut seen);
     }
 
-    apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    apps.sort_by_key(|a| a.name.to_lowercase());
     apps
 }
 
@@ -317,6 +317,7 @@ pub fn open_with(path: String) -> Result<(), String> {
 /// 1) SHGetFileInfoW(SHGFI_SYSICONINDEX) 取系统图标索引
 /// 2) SHGetImageList(SHIL_JUMBO) 取 256×256 高清图标（HICON）
 /// 3) 兜底 SHGetFileInfoW 大图标（32×32）
+///
 /// HICON → GetDIBits 32bpp 像素（+ 1bpp 掩码补 alpha）→ homedesktop-core 编码 PNG。
 #[cfg(target_os = "windows")]
 fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
@@ -420,7 +421,7 @@ fn hicon_to_png(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option<
         bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
         if GetDIBits(hdc, hbm_color, 0, 0, None, &mut bmi, DIB_RGB_COLORS) != 0 {
             let w = bmi.bmiHeader.biWidth.max(0) as u32;
-            let h = bmi.bmiHeader.biHeight.abs() as u32;
+            let h = bmi.bmiHeader.biHeight.unsigned_abs();
             if w > 0 && h > 0 && w <= 512 && h <= 512 {
                 let mut color_buf = vec![0u8; (w * h * 4) as usize];
                 bmi.bmiHeader.biHeight = -(h as i32);
@@ -442,7 +443,7 @@ fn hicon_to_png(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option<
                     let mut mask_buf: Vec<u8> = Vec::new();
                     let mut mask_ok = false;
                     if !has_alpha {
-                        let mask_row = ((w + 7) / 8) as usize;
+                        let mask_row = w.div_ceil(8) as usize;
                         mask_buf = vec![0u8; mask_row * h as usize];
                         let mut bmi_mask = std::mem::zeroed::<BITMAPINFO>();
                         bmi_mask.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
@@ -469,7 +470,7 @@ fn hicon_to_png(icon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option<
                             let alpha = if has_alpha {
                                 color_buf[idx + 3]
                             } else if mask_ok {
-                                let byte = mask_buf[y * (((w + 7) / 8) as usize) + (x >> 3)];
+                                let byte = mask_buf[y * (w.div_ceil(8) as usize) + (x >> 3)];
                                 if (byte >> (7 - (x & 7))) & 1 == 1 {
                                     0
                                 } else {

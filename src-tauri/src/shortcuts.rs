@@ -1,6 +1,7 @@
 //! 可配置全局快捷键（M7 基础 + M10 扩展）：
 //! - togglePad：显示/隐藏 Pad（全屏），默认 alt+space
 //! - search：唤起全局搜索面板，默认 ctrl+space（由前端监听事件打开面板）
+//!
 //! 配置存 config.json（shortcuts.<action>）；修改时动态 注册新键（失败则保持旧键）→ 注销旧键 → 持久化。
 
 use std::collections::HashMap;

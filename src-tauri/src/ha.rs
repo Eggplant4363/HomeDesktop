@@ -100,7 +100,7 @@ pub async fn ha_entities(
         let prefix = domain.map(|d| format!("{d}."));
         let out: Vec<HaState> = all
             .into_iter()
-            .filter(|raw| prefix.as_deref().map_or(true, |p| raw.entity_id.starts_with(p)))
+            .filter(|raw| prefix.as_deref().is_none_or(|p| raw.entity_id.starts_with(p)))
             .map(|raw| HaState {
                 domain: raw
                     .entity_id
