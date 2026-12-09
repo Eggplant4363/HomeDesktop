@@ -4,7 +4,7 @@
   import { getConfig, setConfig } from "../core/config";
 
   let { cellId }: { cellId?: string } = $props();
-  const KEY = `anni.${cellId ?? "default"}.items`;
+  const KEY = $derived(`anni.${cellId ?? "default"}.items`);
 
   interface Occ {
     id: string;

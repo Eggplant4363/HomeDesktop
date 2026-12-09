@@ -16,8 +16,8 @@
   ];
 
   // 选中作为折算币种（简化为人民币 CNY / 美元 USD）
-  let fxRates: Record<string, number> = {}; // fxFrom=? use ratesUSD-based: store "CNY"
-  let coinsPrice: Record<string, { usd?: number; cny?: number; pct?: number }> = {};
+  let fxRates: Record<string, number> = $state({}); // fxFrom=? use ratesUSD-based: store "CNY"
+  let coinsPrice: Record<string, { usd?: number; cny?: number; pct?: number }> = $state({});
   let refreshSec = $state(60);
   let err = $state("");
   let loading = $state(true);
@@ -56,24 +56,33 @@
     }
   }
 
-  let timer: ReturnType<typeof setInterval> | undefined;
   async function refreshAll(): Promise<void> {
     await Promise.all([refreshFX(), refreshCoins()]);
     loading = false;
     err = "";
   }
 
+  function toggleUnit(): void {
+    showUSD = !showUSD;
+    void refreshFX();
+  }
+
   onMount(() => {
     void load().then(() => void refreshAll());
-    timer = setInterval(() => void refreshAll(), Math.max(15, refreshSec) * 1000);
-    return () => clearInterval(timer);
+  });
+
+  // $effect 让刷新周期跟随异步加载的 refreshSec 变化而重建定时器；
+  // 原先在 onMount 里同步读 refreshSec（此时仍是默认值），用户配置不生效。
+  $effect(() => {
+    const t = setInterval(() => void refreshAll(), Math.max(15, refreshSec) * 1000);
+    return () => clearInterval(t);
   });
 </script>
 
 <div class="mq">
   <div class="head">
     <span class="title">📈 行情速览</span>
-    <span class="unit" role="button" onclick={() => { showUSD = !showUSD; void refreshFX(); }}>{showUSD ? "USD" : "CNY"}</span>
+    <span class="unit" role="button" tabindex="0" onclick={toggleUnit} onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleUnit(); } }}>{showUSD ? "USD" : "CNY"}</span>
   </div>
 
   {#if loading}

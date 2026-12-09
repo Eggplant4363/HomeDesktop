@@ -52,6 +52,11 @@
   }
   onMount(() => {
     void load().then(() => fetchFeed());
+  });
+
+  // $effect 让刷新周期跟随异步加载的 refreshSec 变化而重建定时器；
+  // 原先在 onMount 里同步读 refreshSec（此时仍是默认值），用户配置不生效。
+  $effect(() => {
     const t = setInterval(() => { if (!loading) void fetchFeed(); }, Math.max(30, refreshSec) * 1000);
     return () => clearInterval(t);
   });
