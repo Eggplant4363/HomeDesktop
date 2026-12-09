@@ -2,7 +2,7 @@
 
 跨平台（Windows / macOS / Linux）轻量级桌面启动器：像手机桌面一样管理"图标"——应用、文件夹、**插件小组件**同屏混排，全屏 Pad 模式 + 全局热键一键唤出，内置 13 个小组件，支持 **本地 + 在线插件市场**、zip 分发与插件自带 JS 小组件（沙箱运行）。
 
-> 技术栈：**Tauri 2**（Rust）+ **Svelte 5**（TypeScript / Vite 6）｜ 当前版本 **v0.12.2**
+> 技术栈：**Tauri 2**（Rust）+ **Svelte 5**（TypeScript / Vite 6）｜ 当前版本 **v0.12.3**
 
 ![主界面](docs/screenshot-main.png)
 
@@ -31,7 +31,7 @@
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | 产品需求（需求基线） |
 | [docs/tech-selection.md](docs/tech-selection.md) | 技术选型（含实施补注） |
-| [docs/architecture.md](docs/architecture.md) | 架构设计（v0.12.2 现状） |
+| [docs/architecture.md](docs/architecture.md) | 架构设计（v0.12.3 现状） |
 | [docs/milestones.md](docs/milestones.md) | 里程碑与版本线（M0–M18 全部完成 ✅） |
 | [docs/PLUGIN_API.md](docs/PLUGIN_API.md) | **插件开发者 API**（manifest schema / 小组件 / 桥 / provider / 分发） |
 | [docs/PLUGIN_V2_DESIGN.md](docs/PLUGIN_V2_DESIGN.md) | 插件 v2 设计记录（含与实现差异复盘） |
@@ -106,7 +106,7 @@ corepack pnpm tauri build
 | MSI 安装包 | ~1.7 MB |
 | 绿色版 `homedesktop.exe` | ~3.2 MB |
 
-- 发布版见 GitHub Releases（`v*` tag 由 CI 构建）；当前版本 v0.12.2 安装包以 Releases 为准
+- 发布版见 GitHub Releases（`v*` tag 由 CI 构建）；当前版本 v0.12.3 安装包以 Releases 为准
 - 三平台（Windows / macOS / Linux）由 [.github/workflows/build.yml](.github/workflows/build.yml) 配置（实际产出为 Windows）
 - Windows 发布版静态导入 `WebView2Loader.dll`，CI 构建前自动从 NuGet 拉取；NSIS 钩子（`nsis-hooks.nsh`）安装时复制到 exe 同目录
 

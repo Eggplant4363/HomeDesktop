@@ -1,20 +1,20 @@
-# 当前状态与续工笔记（v0.12.2，2026-11-05 更新）
+# 当前状态与续工笔记（v0.12.3，2026-12-09 更新）
 
 > 给新会话/新上下文的交接文档。产品需求见 `PRD.md`，完整历程见 `CHANGELOG.md`，架构见 `architecture.md`。
 
 ## 当前状态
 
-- **版本线**：v0.9.0（2026-02-13）→ v0.12.1（2026-09-11）→ v0.12.2（2026-11-05）已发布；当前 `main` 即 v0.12.2，
-  `package.json` / `tauri.conf.json` / `src-tauri/Cargo.toml` / `Cargo.lock` 的版本号已统一为 `0.12.2`。
+- **版本线**：v0.9.0（2026-02-13）→ v0.12.1（2026-09-11）→ v0.12.2（2026-11-05）→ v0.12.3（2026-12-09）已发布；当前 `main` 即 v0.12.3，
+  `package.json` / `tauri.conf.json` / `src-tauri/Cargo.toml` / `Cargo.lock` 的版本号已统一为 `0.12.3`。
 - **产品**：手机式桌面启动器（Tauri 2 + Svelte 5）。图标 + 小组件同屏混排、自由坐标拖拽、多页、文件夹、
   全局搜索（含拼音首字母）、整数倍尺寸、外观设置（纯色/渐变/图片壁纸、图标大小、透明效果）、
   **Alt+Space 全局热键**、托盘 + 开机自启、单实例、IME 状态保存/恢复、
   插件机制（zip 安装 + 插件自带 JS 小组件沙箱）、本地/在线插件市场。
 - **内置小组件 13 个**：时钟、天气、日历、系统监控、待办、音乐（含歌词面板）、Home Assistant、
   剪贴板历史、番茄钟、纪念日、行情、资讯、网络监控。
-- **测试基线**：前端 Vitest **11 个文件 / 约 90 用例**；Rust core **22 用例**（`cargo test -p homedesktop-core`）；
+- **测试基线**：前端 Vitest **13 个文件 / 113 用例**；Rust core **23 用例**（`cargo test -p homedesktop-core`）；
   svelte-check 0 警告。
-- **发布**：`v*` tag 触发 `.github/workflows/build.yml` 构建 + 草稿 Release（Windows NSIS）。
+- **发布**：`v*` tag 触发 `.github/workflows/build.yml` 构建 + 直接发布 Release（Windows NSIS，draft: false）。
 
 ## 快速上手
 
@@ -86,3 +86,4 @@ corepack pnpm tauri build
 |---|---|
 | 2026-02-13 | 初版（M0–M5 收工交接） |
 | 2026-11-04 | 按 v0.12.1 重写：版本线、13 个小组件、工具链路径改仓库内、候选方向刷新 |
+| 2026-12-09 | v0.12.3：移动/缩放逻辑 7 类修复（文件夹拖动弹回、跨页拖拽参考系、宽度钳制、死循环兜底、缩放整格）+ 小组件响应式/定时器修复 + market zip-slip 加固 + clippy 清零 |
