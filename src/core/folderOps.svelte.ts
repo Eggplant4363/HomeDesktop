@@ -2,7 +2,7 @@
 // 查找、创建、删除、内部图标增删改排、重命名/换 emoji、移入文件夹、打开时紧凑重排。
 
 import type { Cell, IconCell } from "./types";
-import { cellRect, findFreeSlot, FOLDER_COLS, rectsOverlap } from "./layout";
+import { cellRect, findFreeSlot, FOLDER_COLS, rectsOverlap, type Rect } from "./layout";
 import { layout, openFolder } from "./layoutStore.svelte";
 import { addCell } from "./cellOps.svelte";
 
@@ -39,23 +39,26 @@ export function deleteFolder(folderId: string): void {
   }
 }
 
-/** 设置文件夹内图标位置（占用则交换） */
+/** 设置文件夹内图标位置（占用则交换；按图标自身宽度钳制，防止溢出右缘） */
 export function setIconPosition(folderId: string, iconId: string, x: number, y: number): boolean {
   const found = findFolder(folderId);
   if (!found) return false;
   const items = found.folder.items;
-  const sx = Math.max(0, Math.min(FOLDER_COLS - 1, Math.round(x)));
-  const sy = Math.max(0, Math.round(y));
   const icon = items.find((i) => i.id === iconId);
   if (!icon) return false;
+  const sx = Math.max(0, Math.min(FOLDER_COLS - icon.size.w, Math.round(x)));
+  const sy = Math.max(0, Math.round(y));
   const iconRect = { x: sx, y: sy, w: icon.size.w, h: icon.size.h };
   const other = items.find((i) => i.id !== iconId && rectsOverlap(iconRect, cellRect(i)));
   if (other) {
+    // 交换位置；交换后双方各自按自身宽度钳制，保证都不溢出
     const ox = other.x ?? 0;
     const oy = other.y ?? 0;
-    other.x = icon.x ?? 0;
-    other.y = icon.y ?? 0;
-    icon.x = ox;
+    const oldX = icon.x ?? 0;
+    const oldY = icon.y ?? 0;
+    other.x = Math.max(0, Math.min(FOLDER_COLS - other.size.w, oldX));
+    other.y = oldY;
+    icon.x = Math.max(0, Math.min(FOLDER_COLS - icon.size.w, ox));
     icon.y = oy;
   } else {
     icon.x = sx;
@@ -88,6 +91,42 @@ export function repackFolder(folderId: string): boolean {
     }
     cx += w;
     rowH = Math.max(rowH, h);
+  }
+  return dirty;
+}
+
+/** 找到包含指定图标的文件夹（返回 folderId）；不在任何文件夹内 → undefined */
+export function findFolderOfIcon(iconId: string): string | undefined {
+  for (const page of layout.pages) {
+    for (const cell of page) {
+      if (cell.kind === "folder" && cell.items.some((i) => i.id === iconId)) return cell.id;
+    }
+  }
+  return undefined;
+}
+
+/** 修复文件夹内重叠/越界（移动/改尺寸后）：把有问题的图标移到文件夹列数内的空位。返回是否发生调整 */
+export function repairFolderOverlaps(folderId: string): boolean {
+  const found = findFolder(folderId);
+  if (!found) return false;
+  const items = found.folder.items;
+  if (items.length < 2) return false;
+  const ordered = [...items].sort(
+    (a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0) || a.id.localeCompare(b.id),
+  );
+  const occupied: Rect[] = [];
+  let dirty = false;
+  for (const icon of ordered) {
+    const rect = { x: icon.x ?? 0, y: icon.y ?? 0, w: icon.size.w, h: icon.size.h };
+    const outOfBounds = rect.x + rect.w > FOLDER_COLS;
+    const overlaps = occupied.some((o) => rectsOverlap(rect, o));
+    if (outOfBounds || overlaps) {
+      const slot = findFreeSlot(occupied, FOLDER_COLS, rect.w, rect.h);
+      icon.x = slot.x;
+      icon.y = slot.y;
+      dirty = true;
+    }
+    occupied.push({ x: icon.x ?? 0, y: icon.y ?? 0, w: icon.size.w, h: icon.size.h });
   }
   return dirty;
 }

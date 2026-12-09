@@ -35,6 +35,11 @@
       refreshMs = v ?? 1000;
     });
     void sample();
+  });
+
+  // $effect 让采样周期跟随异步加载的 refreshMs 变化而重建定时器；
+  // 原先在 onMount 里同步读 refreshMs（此时仍是默认值），用户配置不生效。
+  $effect(() => {
     const t = setInterval(() => void sample(), refreshMs);
     return () => clearInterval(t);
   });

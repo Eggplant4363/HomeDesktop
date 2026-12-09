@@ -72,7 +72,9 @@
           <span
             class="x"
             role="button"
+            tabindex="0"
             onclick={(e) => { e.stopPropagation(); del(it.id); }}
+            onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); del(it.id); } }}
           >×</span>
         </button>
       {/each}

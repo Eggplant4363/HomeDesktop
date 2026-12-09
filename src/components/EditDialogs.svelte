@@ -10,8 +10,9 @@
     saveFolderEdit,
     saveIconEdit,
     runImport,
+    repairAfterSizeChange,
   } from "../core/layoutActions.svelte";
-  import { layout, setCellSize, repairPageOverlaps, currentPage } from "../core/stores.svelte";
+  import { layout, setCellSize } from "../core/stores.svelte";
   import { log } from "../core/logger";
   import { toast } from "../core/editorState.svelte";
   import { persist } from "../core/layoutActions.svelte";
@@ -45,7 +46,7 @@
   /** 应用预设/自定义尺寸（保留能力；UI 已改为 ⤡ 拖拽为主） */
   function handleApplySize(size: { w: number; h: number }): void {
     if (editor.sizeTarget && setCellSize(editor.sizeTarget, size)) {
-      if (repairPageOverlaps(currentPage.index)) log.info("设置尺寸后修复重叠");
+      if (repairAfterSizeChange(editor.sizeTarget)) log.info("设置尺寸后修复重叠");
       persist();
       log.info(`调整单元尺寸: ${editor.sizeTarget} -> ${size.w}x${size.h}`);
       toast(`尺寸已设为 ${size.w}×${size.h}`);

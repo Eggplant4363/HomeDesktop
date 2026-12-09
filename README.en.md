@@ -2,7 +2,7 @@
 
 A lightweight cross-platform (Windows / macOS / Linux) desktop launcher that manages "icons" the way a phone home screen does — apps, folders, and **plugin widgets** mixed on one screen, in full-screen Pad mode with global hotkeys. Ships with 13 built-in widgets, a **local + online plugin market**, zip distribution and plugin-provided JS widgets running in a sandbox.
 
-> Tech stack: **Tauri 2** (Rust) + **Svelte 5** (TypeScript / Vite 6) ｜ Current version **v0.12.2**
+> Tech stack: **Tauri 2** (Rust) + **Svelte 5** (TypeScript / Vite 6) ｜ Current version **v0.12.3**
 
 ![Main UI](docs/screenshot-main.png)
 
@@ -35,7 +35,7 @@ A lightweight cross-platform (Windows / macOS / Linux) desktop launcher that man
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Product requirements (baseline) |
 | [docs/tech-selection.md](docs/tech-selection.md) | Technology choices (with implementation notes) |
-| [docs/architecture.md](docs/architecture.md) | Architecture (as of v0.12.2) |
+| [docs/architecture.md](docs/architecture.md) | Architecture (as of v0.12.3) |
 | [docs/milestones.md](docs/milestones.md) | Milestones & release line (M0–M18 all done ✅) |
 | [docs/PLUGIN_API.md](docs/PLUGIN_API.md) | **Plugin developer API** (manifest schema / widgets / bridge / providers / distribution) |
 | [docs/PLUGIN_V2_DESIGN.md](docs/PLUGIN_V2_DESIGN.md) | Plugin v2 design record (incl. implementation deltas) |
@@ -110,7 +110,7 @@ corepack pnpm tauri build
 | MSI installer | ~1.7 MB |
 | Portable `homedesktop.exe` | ~3.2 MB |
 
-- Releases are published on GitHub Releases (built by CI on `v*` tags); for v0.12.2 use the installer attached to the release
+- Releases are published on GitHub Releases (built by CI on `v*` tags); for v0.12.3 use the installer attached to the release
 - The [.github/workflows/build.yml](.github/workflows/build.yml) configures all three platforms (actual artifacts: Windows)
 - Windows release builds statically import `WebView2Loader.dll`; the CI pulls it from NuGet before building; the NSIS hook (`nsis-hooks.nsh`) copies it next to the exe during install
 

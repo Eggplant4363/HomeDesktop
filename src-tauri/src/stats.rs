@@ -61,8 +61,10 @@ fn mem_usage() -> Option<f64> {
     use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 
     unsafe {
-        let mut status = MEMORYSTATUSEX::default();
-        status.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
+        let mut status = MEMORYSTATUSEX {
+            dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
         if GlobalMemoryStatusEx(&mut status).is_err() {
             return None;
         }

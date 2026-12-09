@@ -74,7 +74,7 @@ pub fn launch_cell(app: AppHandle, cell_id: String) -> Result<(), String> {
         }
         let plugin = plugins_list(app.clone())
             .into_iter()
-            .find(|p| &p.id == plugin_id)
+            .find(|p| p.id == plugin_id)
             .ok_or_else(|| format!("plugin not found: {plugin_id}"))?;
         // 动作支持 `{设置键}` 占位符（如 {url}）：用实例设置替换，缺省回退 manifest 默认值
         let mut resolved = plugin.clone();

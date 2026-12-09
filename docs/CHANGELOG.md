@@ -9,6 +9,30 @@
 - **大版本（minor/major，x.y+1 或 x+1.0）**：大的功能变更、核心交互改变（如 v0.5.0、v1.0.0）
 - 由开发自主判断归类并决定版本号；发布流程固定：release/x.y.z 分支 → 版本号 → 合并 → 标签 → CI 构建 → 草稿 Release
 
+## 2026-12-09（发布 v0.12.3：移动/缩放逻辑修复 / 小组件 bug 修复 / zip-slip 加固）✅
+
+- **移动/缩放逻辑（7 类修复）**：
+  - 文件夹内拖动"弹回"：FolderView 显示恒用 packed 流式坐标、无视拖拽写入的 x/y；
+    显示/拖拽增量/幽灵偏移/画布宽高全部与持久化坐标同源（`effX/effY`）。
+  - 跨页拖动参考系重置：边缘翻页后 `cellById` 落空 → 尺寸退化 1×1、原点归零；
+    Grid 补拖拽起点快照，同页增量、跨页改指针绝对落点。
+  - 宽度感知钳制：`setCellPosition`/`setIconPosition`/`moveCellAcrossPages` 原按 `cols-1` 钳制不认单元宽度，
+    宽单元可溢出右缘；现按自身 w/h 钳制，交换后双方各自钳制。
+  - 死循环兜底：`addCell`/`paginateOverflow` 对超出单页容量（窗口窄/列数少）的单元会无限建页（应用冻结），
+    现兜底放置/留在原页。
+  - 缩放步进统一整格：Icon/Widget 原 0.5 格步进与持久化取整、README「整数倍」矛盾（0.25 格即触发）。
+  - 文件夹内改大小修错范围：`resizeEnd`/设置弹窗原只修主网格页；新增 `repairFolderOverlaps` +
+    `repairAfterSizeChange`（文件夹内修文件夹内），文件夹内图标宽度钳制 `FOLDER_COLS`。
+- **小组件**：行情 `fxRates/coinsPrice` 补 `$state`（刷新后不更新）；番茄/网络/资讯/行情定时器改 `$effect`
+  （秒表慢约 100 倍、刷新周期配置不生效）；纪念日 KEY 改 `$derived`；5 处可点击元素补 a11y（svelte-check 回 0 警告）。
+- **安全**：market.rs zip 解压补 `starts_with(plugin_dir)` 兜底（zip-slip：绝对路径/盘符穿越）。
+- **Rust 质量**：clippy lib/bin 清零（sort_by_key/div_ceil/map_or/op_ref/unsigned_abs、doc 分段、stats 结构体初始化）。
+- **文件**：`src/core/cellOps.svelte.ts`、`src/core/folderOps.svelte.ts`、`src/core/layoutActions.svelte.ts`、
+  `src/core/stores.svelte.ts`、`src/components/{Grid,FolderView,IconTile,WidgetTile,EditDialogs}.svelte`、
+  `src/components/tileResize.svelte.ts`、`src/widgets/*`（6 个）、`src-tauri/src/{market,apps,ha,layout,shortcuts,stats}.rs`。
+- **测试**：`stores.test.ts` +9 回归用例（钳制/交换/死循环兜底/文件夹修复）；vitest 13 files / **113 tests** 全过；
+  svelte-check **0 错误 0 警告**；`cargo clippy` lib/bin 0 警告；`cargo test -p homedesktop-core` 23/23。
+
 ## 2026-11-05（发布 v0.12.2：右键菜单 / 系统拖入 / 磁贴按钮分档 / 插件解耦重构）✅
 
 - **能力**：右键任意磁贴弹出类型化菜单；文件夹视图内的磁贴、插件小组件 iframe 内的右键（桥转发 `ctx`）同样可弹出；

@@ -42,6 +42,10 @@ pub fn plugins_install(app: AppHandle, zip_path: String) -> Result<PluginInfo, S
             continue;
         }
         let out_path = plugin_dir.join(&name);
+        // zip-slip 兜底：拼接结果必须仍在 plugin_dir 内（拦截绝对路径 / Windows 盘符逃逸）
+        if !out_path.starts_with(&plugin_dir) {
+            continue;
+        }
         if entry.is_dir() {
             std::fs::create_dir_all(&out_path).map_err(|e| e.to_string())?;
             continue;
@@ -133,7 +137,7 @@ pub fn market_scan(app: AppHandle) -> Result<MarketScan, String> {
             installed,
         });
     }
-    items.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    items.sort_by_key(|a| a.name.to_lowercase());
     Ok(MarketScan {
         dir: market_dir.to_string_lossy().into_owned(),
         items,

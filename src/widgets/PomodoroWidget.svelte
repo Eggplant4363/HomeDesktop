@@ -25,7 +25,6 @@
   // 秒表
   let swMs = $state(0);
   let lapTick = 0;
-  let timer: ReturnType<typeof setInterval> | undefined;
 
   function mmss(s: number): string {
     s = Math.max(0, Math.round(s));
@@ -101,10 +100,16 @@
 
   onMount(() => {
     void load();
-    timer = setInterval(() => {
+  });
+
+  // $effect 让 tick 周期跟随 mode 变化重建：秒表需 10ms，番茄/倒计时 1000ms。
+  // 原先延迟在 mount 时一次性求值（恒为 1000ms），切到秒表后每次 tick 只加 10ms，秒表慢约 100 倍。
+  $effect(() => {
+    const delay = mode === "stop" ? 10 : 1000;
+    const t = setInterval(() => {
       if (running) tick();
-    }, mode === "stop" ? 10 : 1000);
-    return () => clearInterval(timer);
+    }, delay);
+    return () => clearInterval(t);
   });
 </script>
 
@@ -123,7 +128,7 @@
     </div>
   {:else if mode === "count"}
     <div class="center">
-      <div class="clock tog" onclick={() => void toggle()}>{mmss(running ? remaining : total)}</div>
+      <div class="clock tog" role="button" tabindex="0" onclick={() => void toggle()} onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void toggle(); } }}>{mmss(running ? remaining : total)}</div>
       {#if !running}
         <div class="row2">
           <input class="num" type="number" bind:value={cdMin} min="0" max="999" />

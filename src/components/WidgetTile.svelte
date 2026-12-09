@@ -26,7 +26,7 @@
     onresize?: (id: string) => void;
     onedit?: (id: string) => void;
     onsettings?: (id: string) => void;
-    /** 拖动右下角手柄自由调整尺寸（0.5 格步进） */
+    /** 拖动右下角手柄自由调整尺寸（整格步进） */
     onresizeto?: (id: string, w: number, h: number) => void;
     /** 松开手柄时回调（一次性持久化） */
     onresizeend?: (id: string) => void;
@@ -41,7 +41,7 @@
       onresizeto: (id, w, h) => onresizeto?.(id, w, h),
       onresizeend: (id) => onresizeend?.(id),
     },
-    { step: 0.5 },
+    { step: 1 },
   );
   const { startResize, onResizeMove, endResize } = resize;
 

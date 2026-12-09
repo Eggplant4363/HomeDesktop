@@ -75,9 +75,13 @@ function paginateOverflow(
   rows: number | undefined,
 ): number {
   if (!rows) return 0;
-  const overflow = arr.filter(
-    (c) => (c.y ?? 0) + (c.kind === "folder" ? (c.size?.h ?? 1) : c.size.h) > rows,
-  );
+  const overflow = arr.filter((c) => {
+    const w = c.kind === "folder" ? (c.size?.w ?? 1) : c.size.w;
+    const h = c.kind === "folder" ? (c.size?.h ?? 1) : c.size.h;
+    // 尺寸超出单页容量的单元分页也放不下（会死循环），留在原页交给显示层紧凑重排
+    if (w > cols || h > rows) return false;
+    return (c.y ?? 0) + h > rows;
+  });
   if (overflow.length === 0) return 0;
   overflow.sort(
     (a, b) =>
@@ -139,6 +143,14 @@ export function fitCellsToCols(page: number, cols: number, maxRows?: number): bo
 export function addCell(cell: Cell, page = currentPage.index): number {
   const w = cell.kind === "folder" ? (cell.size?.w ?? 1) : cell.size.w;
   const h = cell.kind === "folder" ? (cell.size?.h ?? 1) : cell.size.h;
+  // 尺寸超出单页容量（列数/行数被窗口压缩）：任何页都放不下，
+  // 兜底放到起始页左上角，避免无限建页死循环
+  if (w > activePageCols || h > activePageRows) {
+    if (!layout.pages[page]) layout.pages[page] = [];
+    layout.pages[page].push({ ...cloneCell(cell), x: 0, y: 0 });
+    log.info(`单元尺寸（${w}x${h}）超出单页容量（${activePageCols}列），兜底放到第 ${page + 1} 页左上角`);
+    return page;
+  }
   for (let p = page; ; p++) {
     if (!layout.pages[p]) layout.pages[p] = [];
     const cells = layout.pages[p];
@@ -168,8 +180,6 @@ export function setCellPosition(
 ): boolean {
   const targetArr = layout.pages[page];
   if (!targetArr) return false;
-  const sx = Math.max(0, Math.min(activePageCols - 1, Math.round(x)));
-  const sy = Math.max(0, Math.round(y));
 
   let fromPage = -1;
   let fromIndex = -1;
@@ -186,16 +196,24 @@ export function setCellPosition(
   const moving = layout.pages[fromPage][fromIndex];
   const movingW = moving.kind === "icon" ? moving.size.w : (moving.size?.w ?? 1);
   const movingH = moving.kind === "icon" ? moving.size.h : (moving.size?.h ?? 1);
+  // 按单元自身宽高钳制：宽单元不溢出右缘、高单元不溢出下缘
+  const sx = Math.max(0, Math.min(activePageCols - movingW, Math.round(x)));
+  const sy = Math.max(0, Math.min(activePageRows - movingH, Math.round(y)));
   const movingRect = { x: sx, y: sy, w: movingW, h: movingH };
 
   const other = targetArr.find((c) => c.id !== cellId && rectsOverlap(movingRect, cellRect(c)));
   if (other) {
-    const otherX = other.x ?? 0;
-    const otherY = other.y ?? 0;
-    other.x = moving.x ?? 0;
-    other.y = moving.y ?? 0;
-    moving.x = otherX;
-    moving.y = otherY;
+    // 与占用单元交换位置；交换后双方各自按自身尺寸钳制，保证都不越界
+    const otherW = other.kind === "icon" ? other.size.w : (other.size?.w ?? 1);
+    const otherH = other.kind === "icon" ? other.size.h : (other.size?.h ?? 1);
+    const oldX = moving.x ?? 0;
+    const oldY = moving.y ?? 0;
+    const ox = other.x ?? 0;
+    const oy = other.y ?? 0;
+    other.x = Math.max(0, Math.min(activePageCols - otherW, oldX));
+    other.y = Math.max(0, Math.min(activePageRows - otherH, oldY));
+    moving.x = Math.max(0, Math.min(activePageCols - movingW, ox));
+    moving.y = Math.max(0, Math.min(activePageRows - movingH, oy));
   } else {
     moving.x = sx;
     moving.y = sy;
@@ -233,7 +251,8 @@ export function setCellSize(
       if (c.kind === "folder") {
         const icon = c.items.find((i) => i.id === id);
         if (icon) {
-          icon.size = { w, h };
+          // 文件夹内图标受文件夹列数（FOLDER_COLS）约束，更宽会溢出被裁剪
+          icon.size = { w: Math.min(w, FOLDER_COLS), h };
           return true;
         }
       }
@@ -401,18 +420,21 @@ export function reorderCellById(
   return true;
 }
 
-/** 跨页移动单元到指定坐标 */
+/** 跨页移动单元到指定坐标（按单元自身尺寸钳制，与 setCellPosition 一致） */
 export function moveCellAcrossPages(dragId: string, x: number, y: number): boolean {
-  const sx = Math.max(0, Math.round(x));
-  const sy = Math.max(0, Math.round(y));
   for (let p = 0; p < layout.pages.length; p++) {
     const i = layout.pages[p].findIndex((c) => c.id === dragId);
     if (i >= 0) {
-      const [cell] = layout.pages[p].splice(i, 1);
-      cell.x = sx;
-      cell.y = sy;
+      const cell = layout.pages[p][i];
+      const w = cell.kind === "icon" ? cell.size.w : (cell.size?.w ?? 1);
+      const h = cell.kind === "icon" ? cell.size.h : (cell.size?.h ?? 1);
+      const sx = Math.max(0, Math.min(activePageCols - w, Math.round(x)));
+      const sy = Math.max(0, Math.min(activePageRows - h, Math.round(y)));
+      const [moved] = layout.pages[p].splice(i, 1);
+      moved.x = sx;
+      moved.y = sy;
       if (!layout.pages[currentPage.index]) layout.pages[currentPage.index] = [];
-      layout.pages[currentPage.index].push(cell);
+      layout.pages[currentPage.index].push(moved);
       return true;
     }
   }
