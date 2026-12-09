@@ -53,4 +53,6 @@ export {
   renameFolder,
   setFolderEmoji,
   moveIconToFolder,
+  findFolderOfIcon,
+  repairFolderOverlaps,
 } from "./folderOps.svelte";

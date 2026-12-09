@@ -85,6 +85,8 @@
   let swipeRawDx = 0; // 松手时的原始位移
   let dragStartPointerX = 0;
   let dragStartPointerY = 0;
+  /** 拖拽开始时的尺寸/原点快照：跨页翻页后单元已不在当前页 cells 中，钳制与增量计算依赖快照 */
+  let dragOrigin = { x: 0, y: 0, w: 1, h: 1 };
   let longPressTimer: ReturnType<typeof setTimeout> | undefined;
   let edgeTimer: ReturnType<typeof setTimeout> | undefined;
   let lastFlip = 0;
@@ -418,7 +420,8 @@
     const cell = cellById(id);
     const w = cell?.kind === "folder" ? (cell?.size?.w ?? 1) : cell?.size.w ?? 1;
     const h = cell?.kind === "folder" ? (cell?.size?.h ?? 1) : cell?.size.h ?? 1;
-    dragSlot = { x: cell?.x ?? 0, y: cell?.y ?? 0, w, h };
+    dragOrigin = { x: cell?.x ?? 0, y: cell?.y ?? 0, w, h };
+    dragSlot = { x: dragOrigin.x, y: dragOrigin.y, w, h };
     overFolderId = null;
     dragStartPointerX = startX;
     dragStartPointerY = startY;
@@ -453,17 +456,26 @@
   }
 
   /** 计算落点（吸附网格）与文件夹拖入目标。
-   *  增量式：落点 = 原始格位 + 拖动距离的格数，抓取位置不影响，移一格即动一格 */
+   *  同页：增量式，落点 = 原始格位 + 拖动距离的格数，抓取位置不影响，移一格即动一格；
+   *  跨页翻页后单元已不在当前页 cells 中（重读会丢 w/h 且原点归 0,0），
+   *  改用指针相对画布的绝对落点，尺寸用拖拽开始的快照。 */
   function updateTarget(x: number, y: number): void {
     if (!canvasEl || !draggingId) return;
     const cell = cellById(draggingId);
-    const w = cell?.kind === "folder" ? (cell?.size?.w ?? 1) : cell?.size.w ?? 1;
-    const h = cell?.kind === "folder" ? (cell?.size?.h ?? 1) : cell?.size.h ?? 1;
+    const { w, h } = dragOrigin;
     const slot = SLOT;
-    const dx = x - dragStartPointerX;
-    const dy = y - dragStartPointerY;
-    const tx = (cell?.x ?? 0) + Math.round(dx / slot);
-    const ty = (cell?.y ?? 0) + Math.round(dy / slot);
+    let tx: number;
+    let ty: number;
+    if (cell) {
+      const dx = x - dragStartPointerX;
+      const dy = y - dragStartPointerY;
+      tx = (cell.x ?? 0) + Math.round(dx / slot);
+      ty = (cell.y ?? 0) + Math.round(dy / slot);
+    } else {
+      const rect = canvasEl.getBoundingClientRect();
+      tx = Math.round((x - rect.left - PAD) / slot);
+      ty = Math.round((y - rect.top - PAD) / slot);
+    }
     dragSlot = {
       x: Math.max(0, Math.min(cols - w, tx)),
       // 不能拖出屏幕：y 限制在可视行数内（不产生屏幕外图标、无滚动）

@@ -1,7 +1,7 @@
 // 共用：磁贴右下角 ⤡ 拖拽缩放逻辑（阶段5 从 IconTile/WidgetTile/FolderTile 抽取）
 // 三个磁贴此前各自复制了约 40 行同样的指针处理，这里集中一处，行为保持一致：
 // - 按下时读取尺寸、从 CSS 变量 --tile-size / --gap 计算每格像素（SLOT）
-// - 拖动按整格吸附（IconTile/WidgetTile 支持 0.5 格步进，FolderTile 为整格）
+// - 拖动按整格吸附（尺寸恒为整数格：持久化与渲染都只认整数）
 // - 指针事件用 setPointerCapture，保证拖出元素仍能收到 move/up
 
 /** 缩放回调集合 */

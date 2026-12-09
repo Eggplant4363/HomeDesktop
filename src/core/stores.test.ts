@@ -7,6 +7,7 @@ import {
   createFolder,
   currentPage,
   deleteFolder,
+  findFolderOfIcon,
   fitCellsToCols,
   layout,
   moveCellAcrossPages,
@@ -18,6 +19,7 @@ import {
   removeIconFromFolder,
   removePage,
   renameFolder,
+  repairFolderOverlaps,
   reorderCellById,
   reorderIconInFolder,
   replaceCellWithApp,
@@ -29,7 +31,7 @@ import {
   setPlugins,
   updateIconAppearance,
 } from "./stores.svelte";
-import { setActivePageCols, setActivePageRows } from "./layout";
+import { FOLDER_COLS, setActivePageCols, setActivePageRows } from "./layout";
 import type { Cell, IconCell, Layout, PluginInfo } from "./types";
 
 function icon(id: string): IconCell {
@@ -534,6 +536,121 @@ describe("stores: 插件卸载清理（M11）", () => {
   it("removeCellsByPlugin 无匹配时返回 0", () => {
     setLayout({ version: 2, pages: [[icon("a")]] });
     expect(removeCellsByPlugin("nope")).toBe(0);
+  });
+});
+
+describe("stores: 移动/缩放边界回归", () => {
+  const COLS = 12;
+
+  function sized(id: string, w: number, h: number, x = 0, y = 0): IconCell {
+    return { ...icon(id), size: { w, h }, x, y };
+  }
+
+  it("setCellPosition 宽单元按宽度钳制，不溢出右缘", () => {
+    setActivePageCols(6);
+    try {
+      setLayout({ version: 2, pages: [[sized("a", 2, 1)]] });
+      setCellPosition("a", 99, 0);
+      expect(layout.pages[0][0].x).toBe(4); // cols - w = 6 - 2
+    } finally {
+      setActivePageCols(COLS);
+    }
+  });
+
+  it("setCellPosition 交换后双方都钳制，不越界", () => {
+    setActivePageCols(6);
+    try {
+      setLayout({
+        version: 2,
+        pages: [[sized("a", 2, 2), { ...icon("b"), x: 5, y: 0 }]],
+      });
+      // a(2x2) 移向 b 位置(5,0)：sx 先钳到 4，与 b 重叠 → 交换；
+      // a 去 b 原位(5,0) 时按自身宽度钳回 4（4+2=6 恰在右缘内）
+      setCellPosition("a", 5, 0);
+      const a = layout.pages[0].find((c) => c.id === "a");
+      const b = layout.pages[0].find((c) => c.id === "b");
+      expect(a?.x).toBe(4);
+      expect(b?.x).toBe(0);
+    } finally {
+      setActivePageCols(COLS);
+    }
+  });
+
+  it("addCell 超尺寸单元不死循环（兜底放置）", () => {
+    setActivePageCols(2);
+    try {
+      setLayout({ version: 2, pages: [[]] });
+      const p = addCell(sized("big", 3, 1));
+      expect(p).toBe(0);
+      expect(layout.pages[0]).toHaveLength(1);
+      expect(layout.pages[0][0].x).toBe(0);
+    } finally {
+      setActivePageCols(COLS);
+    }
+  });
+
+  it("fitCellsToCols 超行数单元不死循环（不分页、留原页）", () => {
+    setLayout({ version: 2, pages: [[sized("tall", 1, 3)]] });
+    // 3 行高 > 单页 2 行：分页永远放不下，无兜底会死循环建页
+    fitCellsToCols(0, 4, 2);
+    expect(layout.pages).toHaveLength(1);
+    expect(layout.pages[0].map((c) => c.id)).toEqual(["tall"]);
+  });
+
+  it("setIconPosition 宽图标按文件夹列数钳制", () => {
+    const { id } = createFolder("F");
+    addIconToFolder(id, sized("i1", 3, 1));
+    setIconPosition(id, "i1", 99, 0);
+    const folder = layout.pages[0][0];
+    if (folder.kind === "folder") {
+      expect(folder.items[0].x).toBe(FOLDER_COLS - 3);
+    }
+  });
+
+  it("setCellSize 文件夹内图标宽度钳制到 FOLDER_COLS", () => {
+    const { id } = createFolder("F");
+    addIconToFolder(id, icon("i1"));
+    expect(setCellSize("i1", { w: 8, h: 2 })).toBe(true);
+    const folder = layout.pages[0][0];
+    if (folder.kind === "folder") {
+      expect(folder.items[0].size).toEqual({ w: FOLDER_COLS, h: 2 });
+    }
+  });
+
+  it("repairFolderOverlaps 修复文件夹内重叠", () => {
+    const { id } = createFolder("F");
+    addIconToFolder(id, icon("i1")); // (0,0)
+    addIconToFolder(id, icon("i2")); // (1,0)
+    const folder = layout.pages[0][0];
+    if (folder.kind === "folder") folder.items[1].x = 0; // 人为制造重叠
+    expect(repairFolderOverlaps(id)).toBe(true);
+    if (folder.kind === "folder") {
+      // i1 按 id 序在前保持 (0,0)，i2 移到空位 (1,0)
+      expect(folder.items.map((i) => [i.id, i.x, i.y])).toEqual([
+        ["i1", 0, 0],
+        ["i2", 1, 0],
+      ]);
+    }
+  });
+
+  it("findFolderOfIcon 定位图标所在文件夹", () => {
+    const { id } = createFolder("F");
+    addIconToFolder(id, icon("i1"));
+    expect(findFolderOfIcon("i1")).toBe(id);
+    expect(findFolderOfIcon("nope")).toBeUndefined();
+  });
+
+  it("moveCellAcrossPages 按单元尺寸钳制", () => {
+    setActivePageCols(6);
+    try {
+      setLayout({ version: 2, pages: [[sized("a", 2, 1)], []] });
+      currentPage.index = 1;
+      expect(moveCellAcrossPages("a", 99, 0)).toBe(true);
+      expect(layout.pages[0]).toHaveLength(0);
+      expect(layout.pages[1][0].x).toBe(4); // cols - w = 6 - 2
+    } finally {
+      setActivePageCols(COLS);
+    }
   });
 });
 

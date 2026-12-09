@@ -72,11 +72,19 @@
   let dragStartPointerY = 0;
   let longPressTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** 显示坐标：优先用持久化的自由坐标（x/y，拖拽/重排写入）；
+   *  无坐标的旧数据回退 packed 占位。显示与拖拽计算必须同源，否则拖动会"弹回"。 */
+  function effX(icon: IconCell): number {
+    return icon.x ?? packed.get(icon.id)?.x ?? 0;
+  }
+  function effY(icon: IconCell): number {
+    return icon.y ?? packed.get(icon.id)?.y ?? 0;
+  }
   function pxX(icon: IconCell): number {
-    return PAD + (packed.get(icon.id)?.x ?? icon.x ?? 0) * SLOT;
+    return PAD + effX(icon) * SLOT;
   }
   function pxY(icon: IconCell): number {
-    return PAD + (packed.get(icon.id)?.y ?? icon.y ?? 0) * SLOT;
+    return PAD + effY(icon) * SLOT;
   }
   function pxW(icon: IconCell): number {
     return icon.size.w * tile + (icon.size.w - 1) * gap;
@@ -108,8 +116,7 @@
   const packedW = $derived.by(() => {
     let maxX = 0;
     for (const icon of folder?.items ?? []) {
-      const p = packed.get(icon.id);
-      if (p) maxX = Math.max(maxX, p.x + icon.size.w);
+      maxX = Math.max(maxX, effX(icon) + icon.size.w);
     }
     return maxX;
   });
@@ -118,7 +125,7 @@
     let max = 0;
     for (const icon of folder?.items ?? []) {
       if (icon.id === draggingId) continue;
-      max = Math.max(max, ((icon.y ?? 0) + icon.size.h) * SLOT);
+      max = Math.max(max, (effY(icon) + icon.size.h) * SLOT);
     }
     return max + PAD + 10;
   });
@@ -165,8 +172,8 @@
       // 幽灵图标吸附到落点
       if (dragSlot && draggingId) {
         const ic = folder?.items.find((i) => i.id === draggingId);
-        dragDx = (dragSlot.x - (ic?.x ?? 0)) * SLOT;
-        dragDy = (dragSlot.y - (ic?.y ?? 0)) * SLOT;
+        dragDx = (dragSlot.x - (ic ? effX(ic) : 0)) * SLOT;
+        dragDy = (dragSlot.y - (ic ? effY(ic) : 0)) * SLOT;
       }
       return;
     }
@@ -234,8 +241,8 @@
     draggingId = id;
     const icon = folder?.items.find((i) => i.id === id);
     dragSlot = {
-      x: icon?.x ?? 0,
-      y: icon?.y ?? 0,
+      x: icon ? effX(icon) : 0,
+      y: icon ? effY(icon) : 0,
       w: icon?.size.w ?? 1,
       h: icon?.size.h ?? 1,
     };
@@ -275,11 +282,12 @@
     const w = icon?.size.w ?? 1;
     const h = icon?.size.h ?? 1;
     const slot = SLOT;
-    // 增量式：落点 = 原始格位 + 拖动格数（抓取位置不影响，边缘也能精确放第一格）
+    // 增量式：落点 = 原始格位 + 拖动格数（抓取位置不影响，边缘也能精确放第一格）；
+    // 原始格位取显示坐标（x/y 优先、packed 兜底），与渲染同源
     const dx = x - dragStartPointerX;
     const dy = y - dragStartPointerY;
-    const tx = (icon?.x ?? 0) + Math.round(dx / slot);
-    const ty = (icon?.y ?? 0) + Math.round(dy / slot);
+    const tx = (icon ? effX(icon) : 0) + Math.round(dx / slot);
+    const ty = (icon ? effY(icon) : 0) + Math.round(dy / slot);
     dragSlot = {
       x: Math.max(0, Math.min(FOLDER_COLS - w, tx)),
       y: Math.max(0, ty),

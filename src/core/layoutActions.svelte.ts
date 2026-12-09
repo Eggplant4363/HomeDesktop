@@ -22,6 +22,8 @@ import {
   setCellPosition,
   setCellSize,
   setIconPosition,
+  findFolderOfIcon,
+  repairFolderOverlaps,
   repairPageOverlaps,
   repackFolder,
   updateIconAppearance,
@@ -350,8 +352,14 @@ export function resizeTo(iconId: string, w: number, h: number): void {
   setCellSize(iconId, { w, h });
 }
 
+/** 尺寸变化后的重叠修复：文件夹内图标修文件夹内，其余修当前页。返回是否发生调整 */
+export function repairAfterSizeChange(iconId: string): boolean {
+  const folderId = findFolderOfIcon(iconId);
+  return folderId ? repairFolderOverlaps(folderId) : repairPageOverlaps(currentPage.index);
+}
+
 export function resizeEnd(iconId: string): void {
-  if (repairPageOverlaps(currentPage.index)) log.info(`改尺寸后修复重叠: ${iconId}`);
+  if (repairAfterSizeChange(iconId)) log.info(`改尺寸后修复重叠: ${iconId}`);
   persist();
   log.info(`拖拽调整尺寸完成: ${iconId}`);
 }
