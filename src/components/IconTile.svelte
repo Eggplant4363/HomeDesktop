@@ -19,6 +19,7 @@
     onsettings,
     onresizeto,
     onresizeend,
+    maxRows,
   }: {
     item: IconCell;
     plugin?: PluginInfo;
@@ -34,6 +35,8 @@
     onresizeto?: (id: string, w: number, h: number) => void;
     /** 松开手柄时回调（用于一次性持久化，避免拖动过程狂写配置） */
     onresizeend?: (id: string) => void;
+    /** 拖拽中高度上限（跟随视口可容纳行数；默认不限制） */
+    maxRows?: number;
   } = $props();
 
   // ---------- 拖拽缩放手柄（阶段5：共用 createTileResize） ----------
@@ -43,7 +46,7 @@
       onresizeto: (id, w, h) => onresizeto?.(id, w, h),
       onresizeend: (id) => onresizeend?.(id),
     },
-    { step: 1 },
+    { step: 1, get maxRows() { return maxRows; } },
   );
   const { startResize, onResizeMove, endResize } = resize;
 

@@ -652,6 +652,39 @@ describe("stores: 移动/缩放边界回归", () => {
       setActivePageCols(COLS);
     }
   });
+
+  it("setCellSize 缩小后移动不再被行数钳死（0.12.4 回归）", () => {
+    // 复现：1×8 图标存于 y=4，视口仅 6 行 → y+h=12>6，之前整盘拖拽被锁死
+    setActivePageCols(6);
+    setActivePageRows(6);
+    try {
+      setLayout({ version: 2, pages: [[sized("tall", 1, 8, 2, 4)]] });
+      // 先把尺寸缩回视口装得下（缩放手柄钳制后的正常路径）
+      expect(setCellSize("tall", { w: 1, h: 2 })).toBe(true);
+      // 再移动：y 应钳到 maxRows - h = 6 - 2 = 4（不再出现 y+h 越界）
+      setCellPosition("tall", 2, 99);
+      const cell = layout.pages[0][0] as IconCell;
+      expect(cell.y).toBe(4);
+      expect((cell.y ?? 0) + cell.size.h).toBeLessThanOrEqual(6);
+    } finally {
+      setActivePageCols(COLS);
+      setActivePageRows(500);
+    }
+  });
+
+  it("setCellPosition 高单元超出视口行数时钳到顶部（可恢复路径）", () => {
+    // 0.12.4：beginDrag 只拒绝自身放不下的单元，其余照常可拖；
+    // 放不下的单元落点按行数钳制 —— y 钳到 0 即贴顶，用户可感知的"被吸附"而非死锁
+    setActivePageRows(6);
+    try {
+      setLayout({ version: 2, pages: [[sized("tall", 1, 8, 0, 4)]] });
+      setCellPosition("tall", 0, 3);
+      const cell = layout.pages[0][0];
+      expect(cell.y).toBe(0); // max(0, min(6-8, 3)) = 0
+    } finally {
+      setActivePageRows(500);
+    }
+  });
 });
 
 // 确保 Cell 类型可被消费（编译期类型检查辅助）
