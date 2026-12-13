@@ -413,13 +413,18 @@
 
   function beginDrag(id: string): void {
     if (dragging) return;
-    if (needsPacked) return;
+    // 紧凑模式下禁止拖拽会锁死全部磁贴（一格越界 → 全盘动不了）：
+    // 仅当被拖单元自身在存储页放不进视口（超宽/超高，物理上无落点）时保持不动，
+    // 其余磁贴照常可拖（紧凑显示坐标只用于渲染，落点按存储坐标计算，钳制在视口内）。
+    const cell = cellById(id);
+    const cw = cell?.kind === "folder" ? (cell?.size?.w ?? 1) : cell?.size.w ?? 1;
+    const ch = cell?.kind === "folder" ? (cell?.size?.h ?? 1) : cell?.size.h ?? 1;
+    if (needsPacked && (cw > cols || ch > maxRows)) return;
 
     dragging = true;
     draggingId = id;
-    const cell = cellById(id);
-    const w = cell?.kind === "folder" ? (cell?.size?.w ?? 1) : cell?.size.w ?? 1;
-    const h = cell?.kind === "folder" ? (cell?.size?.h ?? 1) : cell?.size.h ?? 1;
+    const w = cw;
+    const h = ch;
     dragOrigin = { x: cell?.x ?? 0, y: cell?.y ?? 0, w, h };
     dragSlot = { x: dragOrigin.x, y: dragOrigin.y, w, h };
     overFolderId = null;
@@ -602,6 +607,7 @@
             ondelete={() => deleteCell(cell.id)}
             onresizeto={resizeTo}
             onresizeend={resizeEnd}
+            maxRows={maxRows}
           />
         </div>
       {:else if isWidgetCell(cell)}
@@ -621,6 +627,7 @@
             onedit={() => editIcon(cell.id)}
             onresizeto={resizeTo}
             onresizeend={resizeEnd}
+            maxRows={maxRows}
             onsettings={() => toggleSettingsTarget(cell.id)}
             oncontextmenu={(_id, x, y) => openCellMenu(cell, x, y)}
           />
@@ -644,6 +651,7 @@
             onedit={() => editIcon(cell.id)}
             onresizeto={resizeTo}
             onresizeend={resizeEnd}
+            maxRows={maxRows}
             onsettings={() => toggleSettingsTarget(cell.id)}
           />
         </div>

@@ -16,6 +16,7 @@
     onsettings,
     onresizeto,
     onresizeend,
+    maxRows,
     oncontextmenu,
   }: {
     item: IconCell;
@@ -30,6 +31,8 @@
     onresizeto?: (id: string, w: number, h: number) => void;
     /** 松开手柄时回调（一次性持久化） */
     onresizeend?: (id: string) => void;
+    /** 拖拽中高度上限（跟随视口可容纳行数；默认不限制） */
+    maxRows?: number;
     /** 插件 iframe 内右键 → 宿主弹菜单 */
     oncontextmenu?: (id: string, x: number, y: number) => void;
   } = $props();
@@ -41,7 +44,7 @@
       onresizeto: (id, w, h) => onresizeto?.(id, w, h),
       onresizeend: (id) => onresizeend?.(id),
     },
-    { step: 1 },
+    { step: 1, get maxRows() { return maxRows; } },
   );
   const { startResize, onResizeMove, endResize } = resize;
 

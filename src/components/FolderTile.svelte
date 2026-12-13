@@ -14,6 +14,7 @@
     onresize,
     onresizeto,
     onresizeend,
+    maxRows,
   }: {
     folder: FolderCell;
     /** 编辑模式：常显编辑/删除按钮，且不可打开 */
@@ -27,6 +28,8 @@
     onresizeto?: (id: string, w: number, h: number) => void;
     /** 拖拽缩放结束 */
     onresizeend?: (id: string) => void;
+    /** 拖拽中高度上限（跟随视口可容纳行数；默认不限制） */
+    maxRows?: number;
   } = $props();
 
   const w = $derived(folder.size?.w ?? 1);
@@ -41,7 +44,7 @@
       onresizeto: (id, nw, nh) => onresizeto?.(id, nw, nh),
       onresizeend: (id) => onresizeend?.(id),
     },
-    { step: 1 },
+    { step: 1, get maxRows() { return maxRows; } },
   );
   const { startResize, onResizeMove, endResize } = resize;
 

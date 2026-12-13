@@ -26,15 +26,18 @@ export interface TileResizeTarget {
  * @param getTarget 返回当前被缩放单元（每次按下时读取，保证拿到最新值）
  * @param opts.step   吸附步进（0.5 = 半格；默认 1 = 整格）
  * @param opts.snapMin/snapMax 尺寸上下限（默认 1..8）
+ * @param opts.maxRows 拖拽中高度上限（实时跟随视口可容纳行数；默认 Infinity 不限制）
  */
 export function createTileResize(
   getTarget: () => TileResizeTarget | undefined,
   handlers: TileResizeHandlers,
-  opts: { step?: number; snapMin?: number; snapMax?: number } = {},
+  opts: { step?: number; snapMin?: number; snapMax?: number; maxRows?: number } = {},
 ) {
   const step = opts.step ?? 1;
   const min = opts.snapMin ?? 1;
   const max = opts.snapMax ?? 8;
+  /** opts 可能含响应式 prop 的 getter，统一经函数读取，保证每次拿最新值 */
+  const getOpts = () => opts;
 
   let resizing = $state(false);
   let rsx = 0;
@@ -81,7 +84,10 @@ export function createTileResize(
       return Math.max(min, Math.min(max, v));
     };
     const nw = snap(rsw + (e.clientX - rsx) / rSlot);
-    const nh = snap(rsh + (e.clientY - rsy) / rSlot);
+    // 高度再钳到当前视口可容纳行数：拖到超出视口就再也放不回去了。
+    // 经 getOpts 实时读取（组件里 maxRows 是响应式 prop，创建时快照会错过更新）
+    const maxRows = getOpts().maxRows ?? Infinity;
+    const nh = Math.min(snap(rsh + (e.clientY - rsy) / rSlot), Math.max(min, maxRows));
     handlers.onresizeto?.(target.id, nw, nh);
   }
 

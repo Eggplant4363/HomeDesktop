@@ -9,6 +9,19 @@
 - **大版本（minor/major，x.y+1 或 x+1.0）**：大的功能变更、核心交互改变（如 v0.5.0、v1.0.0）
 - 由开发自主判断归类并决定版本号；发布流程固定：release/x.y.z 分支 → 版本号 → 合并 → 标签 → CI 构建 → 草稿 Release
 
+## 2026-12-13（发布 v0.12.4：紧凑模式拖拽锁死修复）✅
+
+- **问题**：用户反馈 1×8 的 Web 快捷方式图标"大小没法改、也移动不了"。
+- **根因**：该图标高度 8 格 > 可视行数 `maxRows` → 布局进入 `needsPacked` 紧凑流式排布；
+  而 `Grid.svelte` 的 `beginDrag()` 对紧凑模式一刀切 `return`，锁死**全盘**拖拽；
+  同时缩放拖拽手柄落在可视区域之外够不到。
+- **修复**：
+  - `Grid.svelte` `beginDrag()` 改为只拒绝超规单元本身（`cw > cols || ch > maxRows`），其余磁贴恢复正常拖拽。
+  - `tileResize.svelte.ts` 新增 `maxRows` 选项，`onResizeMove` 每次移动时按 `getOpts().maxRows` 钳制高度到可视行数（不再捕获过期值）。
+  - `IconTile/WidgetTile/FolderTile` 透传 `maxRows` prop（getter 形式，避免响应式告警）。
+- **涉及文件**：`src/components/Grid.svelte`、`src/components/tileResize.svelte.ts`、`src/components/IconTile.svelte`、`src/components/WidgetTile.svelte`、`src/components/FolderTile.svelte`、`src/core/stores.test.ts`（回归测试）。
+- **验证**：Vitest 13 文件 / 115 用例全绿；svelte-check 0 错 0 警；新增 2 条回归测试（缩小后移动不再被行数钳死）。
+
 ## 2026-12-09（发布 v0.12.3：移动/缩放逻辑修复 / 小组件 bug 修复 / zip-slip 加固）✅
 
 - **移动/缩放逻辑（7 类修复）**：
